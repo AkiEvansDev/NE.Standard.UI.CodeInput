@@ -36,9 +36,12 @@ export function loadCompletionsFile(url: string): Promise<CompletionsFile> {
     return cached;
 }
 
-/** Whether an `input` came from a key typed, rather than from an edit the editor or the browser made in one go. */
+/** Whether an edit came from typing or finishing an IME word composition, rather than from a bulk edit (paste, undo, accepted item). */
 function isTyped(domEvent: Event): boolean {
-    return domEvent instanceof InputEvent && domEvent.inputType === "insertText";
+    if (domEvent.type === "compositionend")
+        return true;
+
+    return domEvent instanceof InputEvent && (domEvent.inputType === "insertText" || domEvent.inputType === "insertFromComposition");
 }
 
 export type CompletionsParts = {

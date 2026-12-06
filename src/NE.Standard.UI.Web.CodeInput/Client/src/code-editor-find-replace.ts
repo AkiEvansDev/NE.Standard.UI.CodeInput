@@ -13,6 +13,7 @@ export type FindReplaceParts = {
     readonly textarea: HTMLTextAreaElement;
     readonly scroller: HTMLElement;
     readonly panel: HTMLElement;
+    readonly openTrigger?: HTMLElement | null;
     readonly findField: HTMLInputElement;
     readonly replaceField: HTMLInputElement;
     readonly replaceRow: HTMLElement;
@@ -27,6 +28,7 @@ export class CodeEditorFindReplace {
     private readonly textarea: HTMLTextAreaElement;
     private readonly scroller: HTMLElement;
     private readonly panel: HTMLElement;
+    private readonly openTrigger: HTMLElement | null;
     private readonly findField: HTMLInputElement;
     private readonly replaceField: HTMLInputElement;
     private readonly replaceRow: HTMLElement;
@@ -49,6 +51,7 @@ export class CodeEditorFindReplace {
         this.textarea = parts.textarea;
         this.scroller = parts.scroller;
         this.panel = parts.panel;
+        this.openTrigger = parts.openTrigger ?? null;
         this.findField = parts.findField;
         this.replaceField = parts.replaceField;
         this.replaceRow = parts.replaceRow;
@@ -110,6 +113,9 @@ export class CodeEditorFindReplace {
 
         this.panel.hidden = false;
 
+        if (this.openTrigger !== null)
+            this.openTrigger.hidden = true;
+
         // Ctrl+H folds the replace row out when the field is editable; Ctrl+F leaves it as it was, so a reader who replaces keeps their row.
         if (replace && !this.surface.isLocked)
             this.showReplace(true);
@@ -128,6 +134,9 @@ export class CodeEditorFindReplace {
     /** Hides the panel and its marks; `returnFocus` puts the reader back in the text, as Escape and the close button do. */
     public close(returnFocus: boolean): void {
         this.panel.hidden = true;
+
+        if (this.openTrigger !== null)
+            this.openTrigger.hidden = false;
         this.matches = [];
         this.current = -1;
         this.surface.applyMatches([], -1);

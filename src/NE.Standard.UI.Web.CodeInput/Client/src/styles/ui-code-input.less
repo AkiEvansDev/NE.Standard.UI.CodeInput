@@ -311,6 +311,36 @@
 @ui-code-search-field-width: 11rem;
 
 // A popup's look and fade, placed inside the field rather than as a popup is; the look carries the surface its fields step off.
+// Touch trigger for the find panel where no Ctrl+F hardware shortcut exists; hidden on fine pointers and while the panel stands open.
+.ui-code-input__search-open {
+    display: none;
+}
+
+@media @{ui-coarse-pointer} {
+    .ui-code-input[data-ui-code-search]:not(.ui-disabled, .ui-loading) .ui-code-input__search-open:not([hidden]) {
+        position: absolute;
+        top: 0.375rem;
+        right: 0.375rem;
+        z-index: 2;
+        display: inline-flex;
+        min-width: @ui-button-height-sm;
+        min-height: @ui-button-height-sm;
+        padding: @ui-space-1;
+        background: color-mix(in srgb, var(--ui-color-surface) 84%, transparent);
+        color: @ui-text-muted;
+
+        > .ui-icon {
+            font-size: @ui-glyph-md;
+        }
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -0.375rem;
+        }
+    }
+}
+
 .ui-code-input__search {
     .ui-popup-look();
     .ui-popup-fade();

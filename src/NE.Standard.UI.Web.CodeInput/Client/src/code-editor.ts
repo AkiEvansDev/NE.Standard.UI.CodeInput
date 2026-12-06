@@ -6,7 +6,7 @@ import type { DomNames, PluginEngineContext, ShortcutWords } from "ne-standard-u
 import { CodeEditorCarets } from "./code-editor-carets.ts";
 import { CodeEditorCompletions } from "./code-editor-completions.ts";
 import type { Strings } from "./code-editor-dom.ts";
-import { CloseAttribute, ContentClass, CountAttribute, CrLf, DetectedLineEndingAttribute, EncodingAttribute, FindAttribute, HighlightClass, LanguageAttribute, LineEndingAttribute, LineNumbersAttribute, MatchCaseAttribute, NextAttribute, PositionAttribute, PreviousAttribute, RegexAttribute, ReplaceAllAttribute, ReplaceAttribute, ReplaceOneAttribute, ReplaceRowClass, ScrollerClass, SearchAttribute, SearchPanelClass, SearchPartClass, StatusBarAttribute, StatusBarClass, StatusPickerClass, TabSizeAttribute, TextClass, ToggleReplaceAttribute, WholeWordAttribute, WrapLinesAttribute } from "./code-editor-dom.ts";
+import { CloseAttribute, ContentClass, CountAttribute, CrLf, DetectedLineEndingAttribute, EncodingAttribute, FindAttribute, HighlightClass, LanguageAttribute, LineEndingAttribute, LineNumbersAttribute, MatchCaseAttribute, NextAttribute, OpenSearchAttribute, PositionAttribute, PreviousAttribute, RegexAttribute, ReplaceAllAttribute, ReplaceAttribute, ReplaceOneAttribute, ReplaceRowClass, ScrollerClass, SearchAttribute, SearchPanelClass, SearchPartClass, StatusBarAttribute, StatusBarClass, StatusPickerClass, TabSizeAttribute, TextClass, ToggleReplaceAttribute, WholeWordAttribute, WrapLinesAttribute } from "./code-editor-dom.ts";
 import { CodeEditorEditing } from "./code-editor-editing.ts";
 import { CodeEditorFindReplace } from "./code-editor-find-replace.ts";
 import { CodeEditorFormatBar } from "./code-editor-format-bar.ts";
@@ -18,6 +18,7 @@ import { LanguageRegistry } from "./languages/index.ts";
 
 type SearchPanelParts = {
     readonly panel: HTMLElement;
+    readonly openTrigger: HTMLElement | null;
     readonly findField: HTMLInputElement;
     readonly replaceField: HTMLInputElement;
     readonly replaceRow: HTMLElement;
@@ -157,6 +158,7 @@ export class CodeEditor {
                 this.editing.paste(domEvent);
         });
         textarea.addEventListener("input", domEvent => this.completions.textChanged(domEvent));
+        textarea.addEventListener("compositionend", domEvent => this.completions.textChanged(domEvent));
         textarea.addEventListener("input", () => this.formatBar.textChanged());
         textarea.addEventListener("blur", () => this.completions.close());
         scroller.addEventListener("scroll", () => this.carets.queueRender(), { passive: true });
@@ -190,6 +192,10 @@ export class CodeEditor {
         for (const button of [search.matchCase, search.wholeWord, search.regex])
             button?.addEventListener("change", () => findReplace.search(false, true));
 
+        search.openTrigger?.addEventListener("click", () => {
+            if (this.searchEnabled)
+                findReplace.open(false);
+        });
         search.expand?.addEventListener("click", () => findReplace.toggleReplace());
         panelButton(panel, PreviousAttribute, names)?.addEventListener("click", () => findReplace.step(-1));
         panelButton(panel, NextAttribute, names)?.addEventListener("click", () => findReplace.step(1));
@@ -407,6 +413,7 @@ function searchPanel(root: HTMLElement, names: DomNames): SearchPanelParts | nul
 
     return {
         panel,
+        openTrigger: root.querySelector<HTMLElement>(`[${OpenSearchAttribute}]`),
         findField,
         replaceField,
         replaceRow,

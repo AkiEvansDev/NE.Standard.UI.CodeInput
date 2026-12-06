@@ -7,8 +7,11 @@ using NE.Standard.UI.Authoring.Components;
 using NE.Standard.UI.CodeInput;
 using NE.Standard.UI.Compiled.Models;
 using NE.Standard.UI.Components.BuiltIns.Actions;
+using NE.Standard.UI.Primitives.Constants;
+using NE.Standard.UI.Primitives.Styling;
 using NE.Standard.UI.Web.Abstractions.Html;
 using NE.Standard.UI.Web.Abstractions.Rendering;
+using NE.Standard.UI.Web.Abstractions.Theming;
 using NE.Standard.UI.Web.Renderers.Foundation;
 
 namespace NE.Standard.UI.Web.CodeInput;
@@ -355,6 +358,19 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
     /// </summary>
     private void RenderSearchPanel(WebRenderContext context, IHtmlElementBuilder field)
     {
+        // Touch devices have no Ctrl+F chord: a compact ghost button in the panel's corner opens it under a coarse pointer.
+        _ = field.Element("button", open =>
+        {
+            _ = open.Class(WebClassNames.Button);
+            _ = open.Class(WebClassNames.ButtonVariant(UIButtonVariant.Ghost));
+            _ = open.Class(WebClassNames.ButtonSize(UISize.Small));
+            _ = open.Class($"{ClassName}__search-open");
+            _ = open.Attribute("type", "button");
+            _ = open.Attribute("data-ui-code-open-search");
+            WebWords.Write(context, open, "aria-label", UICodeInputStrings.Find);
+            IconValueRenderer.RenderIcon(open, UIGlyphs.Search);
+        });
+
         _ = field.Element("div", panel =>
         {
             _ = panel.Class($"{ClassName}__search");

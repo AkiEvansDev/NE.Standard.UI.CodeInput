@@ -10,6 +10,7 @@ export const ScrollerClass = "ui-code-input__scroller";
 export const ContentClass = "ui-code-input__content";
 export const HighlightClass = "ui-code-input__highlight";
 export const SearchPanelClass = "ui-code-input__search";
+export const SearchOpenClass = "ui-code-input__search-open";
 export const SearchPartClass = "ui-code-input__search-part";
 export const ReplaceRowClass = "ui-code-input__search-row--replace";
 export const StatusBarClass = "ui-code-input__status";
@@ -40,6 +41,7 @@ export const LineEndingAttribute = "data-ui-code-line-ending";
 
 // Drawn by the renderer: the find panel's parts, each holding one of the framework's components.
 export const FindAttribute = "data-ui-code-find";
+export const OpenSearchAttribute = "data-ui-code-open-search";
 export const ReplaceAttribute = "data-ui-code-replace";
 export const ToggleReplaceAttribute = "data-ui-code-toggle-replace";
 export const PreviousAttribute = "data-ui-code-previous";

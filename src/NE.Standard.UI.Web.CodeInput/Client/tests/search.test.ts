@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { CodeEditorFindReplace } from "../src/code-editor-find-replace.ts";
 import { LanguageRegistry } from "../src/languages/index.ts";
 import { compileQuery, expandReplacement, findMatches, nextMatchFrom, previousMatchFrom, replaceAll } from "../src/search.ts";
 
@@ -106,4 +107,43 @@ test("the language registry keys ids case-insensitively, ships the built-ins and
     assert.deepEqual(registered, ["toml"]);
     assert.ok(registry.get("toml") !== null);
     assert.throws(() => registry.register("plain-text", { initialState: {}, tokenizeLine: (_line, state) => state }));
+});
+
+test("opening the find panel hides the coarse-pointer search trigger and closing restores it", () => {
+    const panel = { hidden: true };
+    const openTrigger = { hidden: false };
+    const findField = { value: "", focus: () => {}, select: () => {}, closest: () => null };
+    const replaceField = { value: "", focus: () => {}, select: () => {} };
+    const replaceRow = { hidden: true };
+    const count = { textContent: "" };
+    const textarea = { value: "alpha beta", selectionStart: 0, selectionEnd: 0, focus: () => {} };
+    const findReplace = new CodeEditorFindReplace(
+        {
+            textarea: textarea as unknown as HTMLTextAreaElement,
+            scroller: { scrollTop: 0, scrollLeft: 0, clientHeight: 100, clientWidth: 200 } as unknown as HTMLElement,
+            panel: panel as unknown as HTMLElement,
+            openTrigger: openTrigger as unknown as HTMLElement,
+            findField: findField as unknown as HTMLInputElement,
+            replaceField: replaceField as unknown as HTMLInputElement,
+            replaceRow: replaceRow as unknown as HTMLElement,
+            expand: null,
+            count: count as unknown as HTMLElement,
+            matchCase: null,
+            wholeWord: null,
+            regex: null
+        },
+        { text: key => key, format: key => key, resolveText: text => text, resolve: () => "", write: () => {}, onChange: () => () => {} },
+        { textInputClass: "ui-text-input" } as never,
+        { mark: () => {} } as never,
+        { isComposing: () => false, matches: () => false } as never,
+        { isLocked: false, applyMatches: () => {}, select: () => {}, lineAt: () => 0, lineElement: () => undefined, replaceRange: () => false } as never
+    );
+
+    findReplace.open(false);
+    assert.equal(panel.hidden, false);
+    assert.equal(openTrigger.hidden, true);
+
+    findReplace.close(false);
+    assert.equal(panel.hidden, true);
+    assert.equal(openTrigger.hidden, false);
 });

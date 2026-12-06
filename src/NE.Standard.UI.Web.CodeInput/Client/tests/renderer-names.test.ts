@@ -62,7 +62,7 @@ test("a name the C# only mentions in a comment is not written, and a string's ow
 });
 
 test("every part class the client finds is one the renderer writes", () => {
-    for (const name of [names.RootClass, names.TextClass, names.ScrollerClass, names.ContentClass, names.HighlightClass, names.SearchPanelClass, names.SearchPartClass, names.ReplaceRowClass, names.StatusBarClass, names.StatusPickerClass])
+    for (const name of [names.RootClass, names.TextClass, names.ScrollerClass, names.ContentClass, names.HighlightClass, names.SearchPanelClass, names.SearchOpenClass, names.SearchPartClass, names.ReplaceRowClass, names.StatusBarClass, names.StatusPickerClass])
         assertRendered(name);
 });
 

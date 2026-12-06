@@ -459,6 +459,21 @@ test("typing an external trigger character or pressing Ctrl+Space while the comp
         await new Promise(resolve => setTimeout(resolve, 0));
 
         assert.equal(blurredStage.completions.isOpen, false);
+
+        // 4. Mobile IME word composition: stays closed while composing, then opens on `compositionend` once a prefix stands at the caret.
+        const imeStage = createCompletionsStage("/completions/pending-explicit.json");
+
+        await loadCompletionsFile("/completions/pending-explicit.json");
+        globals.document.activeElement = imeStage.textarea;
+        imeStage.textarea.value = "al";
+        imeStage.textarea.selectionStart = 2;
+        imeStage.completions.textChanged(Object.assign(new FakeInputEvent("input", { inputType: "insertCompositionText" }), { isComposing: true }) as unknown as Event);
+        assert.equal(imeStage.completions.isOpen, false);
+
+        imeStage.completions.textChanged({ type: "compositionend" } as unknown as Event);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(imeStage.completions.isOpen, true);
+        assert.deepEqual(imeStage.state.renderedLabels(), ["alpha"]);
     }
     finally {
         globalThis.fetch = realFetch;
