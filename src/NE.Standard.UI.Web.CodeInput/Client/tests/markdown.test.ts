@@ -110,7 +110,7 @@ test("a display inside a link draws its links as words, and draws them again as 
     page.document = { baseURI: "https://app.test/" };
 
     try {
-        void new MarkdownDisplayEngine(context);
+        new MarkdownDisplayEngine(context);
 
         assert.equal(body.innerHTML.replace(/ data-ui-source-line="\d+"/g, ""), "<p>see docs</p>");
 
