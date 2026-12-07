@@ -520,7 +520,7 @@
 // Padded as every popup list is, so its rows' corners run parallel to the popup's.
 .ui-code-input__completions {
     .ui-popup-surface();
-    .ui-popup-scroll(@ui-space-1);
+    .ui-popup-list-scroll(@ui-space-1);
     .ui-popup-open(flex);
     .ui-entry-list();
     min-width: 12rem;
@@ -601,7 +601,7 @@
 // under the button; created on each opening, so it fades in and is gone at once as the bar is.
 .ui-code-input__heading-menu {
     .ui-popup-surface();
-    .ui-popup-scroll(@ui-space-1);
+    .ui-popup-list-scroll(@ui-space-1);
     .ui-entry-list();
     .ui-entry-quiet(~".ui-menu-item"; @ui-button-live; ~".ui-menu-item--checked");
     display: flex;
@@ -666,5 +666,13 @@
     .ui-code-input__format-button[aria-pressed="true"] {
         outline: 2px solid Highlight;
         outline-offset: -2px;
+    }
+}
+
+// Popup list scroll shades follow the scroll timeline rather than wall-clock duration.
+@media (prefers-reduced-motion: reduce) {
+    :is(.ui-code-input__completions, .ui-code-input__heading-menu)::before,
+    :is(.ui-code-input__completions, .ui-code-input__heading-menu)::after {
+        animation-duration: auto !important;
     }
 }
