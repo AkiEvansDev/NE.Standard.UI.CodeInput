@@ -109,9 +109,14 @@ test("the language registry keys ids case-insensitively, ships the built-ins and
     assert.throws(() => registry.register("plain-text", { initialState: {}, tokenizeLine: (_line, state) => state }));
 });
 
-test("opening the find panel hides the coarse-pointer search trigger and closing restores it", () => {
+test("opening and closing the find panel updates the header search toggle state while keeping it visible", () => {
     const panel = { hidden: true };
-    const openTrigger = { hidden: false };
+    const toggleAttrs = new Map<string, string>();
+    const searchToggle = {
+        hidden: false,
+        setAttribute: (name: string, value: string) => toggleAttrs.set(name, value),
+        getAttribute: (name: string) => toggleAttrs.get(name) ?? null
+    };
     const findField = { value: "", focus: () => {}, select: () => {}, closest: () => null };
     const replaceField = { value: "", focus: () => {}, select: () => {} };
     const replaceRow = { hidden: true };
@@ -122,7 +127,7 @@ test("opening the find panel hides the coarse-pointer search trigger and closing
             textarea: textarea as unknown as HTMLTextAreaElement,
             scroller: { scrollTop: 0, scrollLeft: 0, clientHeight: 100, clientWidth: 200 } as unknown as HTMLElement,
             panel: panel as unknown as HTMLElement,
-            openTrigger: openTrigger as unknown as HTMLElement,
+            searchToggle: searchToggle as unknown as HTMLElement,
             findField: findField as unknown as HTMLInputElement,
             replaceField: replaceField as unknown as HTMLInputElement,
             replaceRow: replaceRow as unknown as HTMLElement,
@@ -141,9 +146,19 @@ test("opening the find panel hides the coarse-pointer search trigger and closing
 
     findReplace.open(false);
     assert.equal(panel.hidden, false);
-    assert.equal(openTrigger.hidden, true);
+    assert.equal(searchToggle.hidden, false);
+    assert.equal(toggleAttrs.get("aria-pressed"), "true");
 
     findReplace.close(false);
     assert.equal(panel.hidden, true);
-    assert.equal(openTrigger.hidden, false);
+    assert.equal(searchToggle.hidden, false);
+    assert.equal(toggleAttrs.get("aria-pressed"), "false");
+
+    findReplace.open(true);
+    assert.equal(panel.hidden, false);
+    assert.equal(toggleAttrs.get("aria-pressed"), "true");
+
+    findReplace.close(false);
+    assert.equal(panel.hidden, true);
+    assert.equal(toggleAttrs.get("aria-pressed"), "false");
 });

@@ -446,6 +446,7 @@ export class CodeEditorFormatBar {
             // The framework's gap, kept off the bar rather than the button inside it, as a row's action bar keeps its menu.
             surface: this.bar,
             owner: button,
+            sheetOnPhone: true,
             entries,
             checked: entries[current - 1] ?? null,
             focus,

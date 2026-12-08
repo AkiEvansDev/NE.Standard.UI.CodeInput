@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 using NE.Standard.UI.Abstractions.Binding.Properties;
+using NE.Standard.UI.Abstractions.Identity;
 using NE.Standard.UI.Authoring.Components;
 using NE.Standard.UI.CodeInput;
 using NE.Standard.UI.Compiled.Models;
+using NE.Standard.UI.Compiled.Views;
 using NE.Standard.UI.Components.BuiltIns.Actions;
-using NE.Standard.UI.Primitives.Constants;
 using NE.Standard.UI.Primitives.Styling;
 using NE.Standard.UI.Web.Abstractions.Html;
 using NE.Standard.UI.Web.Abstractions.Rendering;
@@ -33,6 +34,12 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
 
     /// <summary>On the root while the field offers find and replace.</summary>
     public const string SearchAttribute = "data-ui-code-search";
+
+    /// <summary>On the root while the header find/replace toggle button is shown.</summary>
+    public const string ShowSearchButtonAttribute = "data-ui-code-search-button";
+
+    /// <summary>On the header search toggle button.</summary>
+    public const string SearchToggleAttribute = "data-ui-code-search-toggle";
 
     /// <summary>On the root while the field supports multiple carets.</summary>
     public const string MultiCaretAttribute = "data-ui-code-multi-caret";
@@ -77,6 +84,20 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
 
     protected override string ClassName => "ui-code-input";
 
+    public override WebClipReach GetClipReach(CompiledView view, UIComponentId componentId)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+
+        if (view.State.TryGetValue(componentId, CodeInputComponent.ShowSearchButtonProperty, out CompiledUIPropertyValue? showSearchButton)
+            && (showSearchButton.IsBind || showSearchButton.Value is true)
+            && (!view.State.TryGetValue(componentId, CodeInputComponent.SearchProperty, out CompiledUIPropertyValue? search) || search.IsBind || search.Value is not false))
+        {
+            return WebClipReach.Glyph;
+        }
+
+        return WebClipReach.None;
+    }
+
     protected override void RenderComponent(WebRenderContext context, IHtmlElementBuilder root)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -86,10 +107,68 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
 
         RenderInputAppearance(context, root);
         RenderEditorSettings(context, root);
+        var expandable = ReadRenderValue<bool?>(context, IExpandableInputComponent.ExpandableProperty, false) == true;
         Action<IHtmlElementBuilder>? expandButton = RenderExpandableInput(context, root, BuildExpandedAttributes(context));
-        RenderInputHeader(context, root, titleCanGoInside: false, labelForId: null, trailingHeaderAction: expandButton);
+        Action<IHtmlElementBuilder>? searchToggle = BuildSearchToggleAction(context, expandable);
+        RenderInputHeader(context, root, titleCanGoInside: false, labelForId: null, trailingHeaderAction: CombineHeaderActions(searchToggle, expandButton));
         RenderField(context, root);
         RenderValidationMessage(context, root);
+    }
+
+    private static Action<IHtmlElementBuilder>? CombineHeaderActions(Action<IHtmlElementBuilder>? first, Action<IHtmlElementBuilder>? second)
+        => (first, second) switch
+        {
+            (null, null) => null,
+            (not null, null) => first,
+            (null, not null) => second,
+            (not null, not null) => action =>
+            {
+                first(action);
+                second(action);
+            }
+        };
+
+    private Action<IHtmlElementBuilder>? BuildSearchToggleAction(WebRenderContext context, bool expandable)
+    {
+        var searchAvailable = !IsSwitchedOff(context, CodeInputComponent.SearchProperty)
+            || (expandable && ReadRenderValue<bool?>(context, CodeInputComponent.ExpandedSearchProperty, null) == true);
+
+        if (!searchAvailable)
+            return null;
+
+        WebRenderValueKind showKind = ResolveRenderValue(context, CodeInputComponent.ShowSearchButtonProperty, out bool? showButton, out _);
+        var showInline = showKind != WebRenderValueKind.Static || showButton == true;
+        var showExpanded = expandable && ReadRenderValue<bool?>(context, CodeInputComponent.ExpandedShowSearchButtonProperty, null) == true;
+
+        if (!showInline && !showExpanded)
+            return null;
+
+        var searchInitiallyOn = ReadRenderValue<bool?>(context, CodeInputComponent.SearchProperty, true) == true;
+        var buttonInitiallyOn = showButton == true;
+        var initiallyVisible = searchInitiallyOn && buttonInitiallyOn;
+
+        return parent => RenderSearchToggleButton(context, parent, initiallyVisible);
+    }
+
+    private void RenderSearchToggleButton(WebRenderContext context, IHtmlElementBuilder parent, bool initiallyVisible)
+    {
+        _ = parent.Element("button", button =>
+        {
+            _ = button.Class($"{ClassName}__search-toggle");
+            _ = button.Class(WebClassNames.Button);
+            _ = button.Class(WebClassNames.ButtonVariant(UIButtonVariant.Ghost));
+            _ = button.Class(WebClassNames.ButtonSize(UISize.Small));
+            _ = button.Attribute("type", "button");
+            _ = button.Attribute(WebAttributes.TextIcon);
+            _ = button.Attribute(WebAttributes.EventBoundary);
+            _ = button.Attribute(SearchToggleAttribute);
+            _ = button.Attribute("aria-pressed", "false");
+            WebWords.Write(context, button, "aria-label", UICodeInputStrings.Find);
+            WebWords.Write(context, button, WebAttributes.Tooltip, UICodeInputStrings.Find);
+
+            if (!initiallyVisible)
+                _ = button.Attribute("hidden");
+        });
     }
 
     private static Dictionary<string, bool>? BuildExpandedAttributes(WebRenderContext context)
@@ -99,6 +178,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         AddExpandedAttribute(context, CodeInputComponent.ExpandedLineNumbersProperty, LineNumbersAttribute, ref expanded);
         AddExpandedAttribute(context, CodeInputComponent.ExpandedWrapLinesProperty, WrapLinesAttribute, ref expanded);
         AddExpandedAttribute(context, CodeInputComponent.ExpandedSearchProperty, SearchAttribute, ref expanded);
+        AddExpandedAttribute(context, CodeInputComponent.ExpandedShowSearchButtonProperty, ShowSearchButtonAttribute, ref expanded);
         AddExpandedAttribute(context, CodeInputComponent.ExpandedMultiCaretProperty, MultiCaretAttribute, ref expanded);
         AddExpandedAttribute(context, CodeInputComponent.ExpandedCompletionsProperty, CompletionsAttribute, ref expanded);
         AddExpandedAttribute(context, CodeInputComponent.ExpandedStatusBarProperty, StatusBarAttribute, ref expanded);
@@ -125,6 +205,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         RenderFlagAttribute(context, root, CodeInputComponent.LineNumbersProperty, LineNumbersAttribute);
         RenderFlagAttribute(context, root, CodeInputComponent.WrapLinesProperty, WrapLinesAttribute);
         RenderFlagAttribute(context, root, CodeInputComponent.SearchProperty, SearchAttribute);
+        RenderFlagAttribute(context, root, CodeInputComponent.ShowSearchButtonProperty, ShowSearchButtonAttribute);
         RenderFlagAttribute(context, root, CodeInputComponent.MultiCaretProperty, MultiCaretAttribute);
         RenderFlagAttribute(context, root, CodeInputComponent.CompletionsProperty, CompletionsAttribute);
         RenderFlagAttribute(context, root, CodeInputComponent.StatusBarProperty, StatusBarAttribute);
@@ -358,19 +439,6 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
     /// </summary>
     private void RenderSearchPanel(WebRenderContext context, IHtmlElementBuilder field)
     {
-        // Touch devices have no Ctrl+F chord: a compact ghost button in the panel's corner opens it under a coarse pointer.
-        _ = field.Element("button", open =>
-        {
-            _ = open.Class(WebClassNames.Button);
-            _ = open.Class(WebClassNames.ButtonVariant(UIButtonVariant.Ghost));
-            _ = open.Class(WebClassNames.ButtonSize(UISize.Small));
-            _ = open.Class($"{ClassName}__search-open");
-            _ = open.Attribute("type", "button");
-            _ = open.Attribute("data-ui-code-open-search");
-            WebWords.Write(context, open, "aria-label", UICodeInputStrings.Find);
-            IconValueRenderer.RenderIcon(open, UIGlyphs.Search);
-        });
-
         _ = field.Element("div", panel =>
         {
             _ = panel.Class($"{ClassName}__search");

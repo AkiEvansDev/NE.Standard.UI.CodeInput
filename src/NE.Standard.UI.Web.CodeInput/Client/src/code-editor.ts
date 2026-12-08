@@ -6,7 +6,7 @@ import type { DomNames, PluginEngineContext, ShortcutWords } from "ne-standard-u
 import { CodeEditorCarets } from "./code-editor-carets.ts";
 import { CodeEditorCompletions } from "./code-editor-completions.ts";
 import type { Strings } from "./code-editor-dom.ts";
-import { CloseAttribute, ContentClass, CountAttribute, CrLf, DetectedLineEndingAttribute, EncodingAttribute, FindAttribute, HighlightClass, LanguageAttribute, LineEndingAttribute, LineNumbersAttribute, MatchCaseAttribute, NextAttribute, OpenSearchAttribute, PositionAttribute, PreviousAttribute, RegexAttribute, ReplaceAllAttribute, ReplaceAttribute, ReplaceOneAttribute, ReplaceRowClass, ScrollerClass, SearchAttribute, SearchPanelClass, SearchPartClass, StatusBarAttribute, StatusBarClass, StatusPickerClass, TabSizeAttribute, TextClass, ToggleReplaceAttribute, WholeWordAttribute, WrapLinesAttribute } from "./code-editor-dom.ts";
+import { CloseAttribute, ContentClass, CountAttribute, CrLf, DetectedLineEndingAttribute, EncodingAttribute, FindAttribute, HighlightClass, LanguageAttribute, LineEndingAttribute, LineNumbersAttribute, MatchCaseAttribute, NextAttribute, PositionAttribute, PreviousAttribute, RegexAttribute, ReplaceAllAttribute, ReplaceAttribute, ReplaceOneAttribute, ReplaceRowClass, ScrollerClass, SearchAttribute, SearchPanelClass, SearchPartClass, SearchToggleAttribute, ShowSearchButtonAttribute, StatusBarAttribute, StatusBarClass, StatusPickerClass, TabSizeAttribute, TextClass, ToggleReplaceAttribute, WholeWordAttribute, WrapLinesAttribute } from "./code-editor-dom.ts";
 import { CodeEditorEditing } from "./code-editor-editing.ts";
 import { CodeEditorFindReplace } from "./code-editor-find-replace.ts";
 import { CodeEditorFormatBar } from "./code-editor-format-bar.ts";
@@ -18,7 +18,7 @@ import { LanguageRegistry } from "./languages/index.ts";
 
 type SearchPanelParts = {
     readonly panel: HTMLElement;
-    readonly openTrigger: HTMLElement | null;
+    readonly searchToggle: HTMLElement | null;
     readonly findField: HTMLInputElement;
     readonly replaceField: HTMLInputElement;
     readonly replaceRow: HTMLElement;
@@ -54,6 +54,7 @@ export class CodeEditor {
     private readonly pictures: CodeEditorPictures;
     private readonly formatBar: CodeEditorFormatBar;
     private readonly findReplace: CodeEditorFindReplace | null;
+    private readonly searchToggle: HTMLElement | null;
     private readonly statusBar: CodeEditorStatusBar;
     private readonly readOnlyClass: string;
     private readonly shortcuts: ShortcutWords;
@@ -102,6 +103,8 @@ export class CodeEditor {
         this.findReplace = parts.search === null
             ? null
             : new CodeEditorFindReplace({ textarea: parts.textarea, scroller: parts.scroller, ...parts.search }, strings, context.names, context.validation, context.shortcuts, this.surface);
+        this.searchToggle = parts.search?.searchToggle ?? null;
+        this.syncSearchToggle();
 
         this.statusBar = new CodeEditorStatusBar(
             {
@@ -192,8 +195,13 @@ export class CodeEditor {
         for (const button of [search.matchCase, search.wholeWord, search.regex])
             button?.addEventListener("change", () => findReplace.search(false, true));
 
-        search.openTrigger?.addEventListener("click", () => {
-            if (this.searchEnabled)
+        search.searchToggle?.addEventListener("click", () => {
+            if (!this.searchEnabled)
+                return;
+
+            if (findReplace.isOpen)
+                findReplace.close(true);
+            else
                 findReplace.open(false);
         });
         search.expand?.addEventListener("click", () => findReplace.toggleReplace());
@@ -325,6 +333,8 @@ export class CodeEditor {
         if (!this.searchEnabled && this.findReplace?.isOpen === true)
             this.findReplace.close(this.findReplace.holdsFocus);
 
+        this.syncSearchToggle();
+
         if (!this.root.hasAttribute(StatusBarAttribute))
             this.statusBar.barHidden();
 
@@ -362,6 +372,13 @@ export class CodeEditor {
         // Carets stand in the text they were placed in; another text lets them go.
         if (this.surface.textPushed())
             this.carets.collapse();
+    }
+
+    private syncSearchToggle(): void {
+        if (this.searchToggle === null)
+            return;
+
+        this.searchToggle.hidden = !(this.searchEnabled && this.root.hasAttribute(ShowSearchButtonAttribute));
     }
 
     private get searchEnabled(): boolean {
@@ -413,7 +430,7 @@ function searchPanel(root: HTMLElement, names: DomNames): SearchPanelParts | nul
 
     return {
         panel,
-        openTrigger: root.querySelector<HTMLElement>(`[${OpenSearchAttribute}]`),
+        searchToggle: root.querySelector<HTMLElement>(`[${SearchToggleAttribute}]`),
         findField,
         replaceField,
         replaceRow,

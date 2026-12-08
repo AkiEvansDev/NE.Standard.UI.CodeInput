@@ -46,6 +46,7 @@ new CodeInputComponent()
 | `LineEnding` | The line break the value is sent with (`UICodeLineEndings`): unset keeps whatever the value came with, which is what the bar shows; a choice converts the text immediately. |
 | `Rows` | The number of visible text rows the field starts at; `Height` or `Fill` overrides it. |
 | `Search` | Whether Ctrl+F and Ctrl+H open find and replace (on by default). |
+| `ShowSearchButton` | Places a compact find-panel toggle button on the caption line before the expand button (off by default; requires `Search`). |
 | `MultiCaret` | Whether the field takes more than one caret — see *Several carets* (on by default). |
 | `Completions` | Whether Ctrl+Space and typing open a completion list — see *Completions* (on by default). |
 | `CompletionsSource` | The URL of a JSON file of completion items and trigger characters the client loads once — see *Completions*. |
@@ -61,7 +62,7 @@ borders come from the framework's field, exactly as a text area's do — except 
 `Ghost` — nothing drawn around it, on focus as at rest, save the edge of an invalid or warned value, which stays while the
 field is focused — and never lifts under the pointer: it is read, not filled in. A code input that stands in a form among other
 fields (a prompt's text on a settings page) takes the form's appearance on purpose: `SetAppearance(UIInputAppearance.Filled)`.
-`SetExpandable(expand => expand.SetLineNumbers(true).SetStatusBar(true).SetSearch(true))` adds a compact `⤢` expand trigger on the caption line (or `SetShowButton(false)` to drive opening from an external control via `new ExpandFieldEffect(editor)`) that promotes the same live editor — keeping its caret, selection, undo stack and bindings — into a full-height modal dialog with its own `LineNumbers`, `WrapLines`, `StatusBar`, `FormatBar`, `Search`, `MultiCaret`, `Completions`, `Appearance` (defaulting to `Outline` when the inline field is `Ghost`) and dialog `Width`.
+`SetExpandable(expand => expand.SetLineNumbers(true).SetStatusBar(true).SetSearch(true))` adds a compact `⤢` expand trigger on the caption line (or `SetShowButton(false)` to drive opening from an external control via `new ExpandFieldEffect(editor)`) that promotes the same live editor — keeping its caret, selection, undo stack and bindings — into a full-height modal dialog with its own `LineNumbers`, `WrapLines`, `StatusBar`, `FormatBar`, `Search`, `ShowSearchButton`, `MultiCaret`, `Completions`, `Appearance` (defaulting to `Outline` when the inline field is `Ghost`) and dialog `Width`.
 
 Editing is the browser's own `<textarea>` — typing, selection, input methods and the clipboard behave as they
 do everywhere else — with the highlighted text drawn underneath it. Undo and redo (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z) are the
@@ -208,7 +209,7 @@ standing under one of the arrows; and, under both, the three switches — match 
 with the match count at the far end of that row, where what it says never sets the panel's width. The switches are drawn as
 marks, and a screen reader hears the words of their tooltips as their names.
 
-Ctrl+F opens the panel, Ctrl+H opens it with the replace row out, and the row stays as the reader left it between
+Ctrl+F opens the panel (as does the caption-line toggle added by `SetShowSearchButton()`), Ctrl+H opens it with the replace row out, and the row stays as the reader left it between
 openings. Enter and Shift+Enter step through the matches; in the replace field Enter replaces the match the reader is
 on and Ctrl+Enter replaces every one. A read-only field shows neither the replace row nor the chevron that folds it
 out. The panel's words translate through the application's localization source under the `ui.code.*` keys, exactly as

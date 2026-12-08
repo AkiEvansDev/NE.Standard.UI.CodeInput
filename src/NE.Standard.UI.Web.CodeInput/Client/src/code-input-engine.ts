@@ -3,7 +3,7 @@
 
 import type { PluginEngineContext } from "ne-standard-ui";
 import { CodeEditor } from "./code-editor.ts";
-import { CompletionsAttribute, CrLf, DetectedLineEndingAttribute, FormatBarAttribute, LanguageAttribute, LineEndingAttribute, LineNumbersAttribute, MultiCaretAttribute, RootClass, SearchAttribute, StatusBarAttribute, WrapLinesAttribute } from "./code-editor-dom.ts";
+import { CompletionsAttribute, CrLf, DetectedLineEndingAttribute, FormatBarAttribute, LanguageAttribute, LineEndingAttribute, LineNumbersAttribute, MultiCaretAttribute, RootClass, SearchAttribute, ShowSearchButtonAttribute, StatusBarAttribute, WrapLinesAttribute } from "./code-editor-dom.ts";
 import { languages } from "./languages/index.ts";
 
 const RootSelector = `.${RootClass}`;
@@ -43,7 +43,7 @@ export class CodeInputEngine {
 
         this.attach(context.root.querySelectorAll<HTMLElement>(RootSelector));
         // The language, and the switches that take away what an open panel, the extra carets, an open list or a bar stand on.
-        const attributeFilter = [LanguageAttribute, LineNumbersAttribute, WrapLinesAttribute, SearchAttribute, MultiCaretAttribute, CompletionsAttribute, StatusBarAttribute, FormatBarAttribute];
+        const attributeFilter = [LanguageAttribute, LineNumbersAttribute, WrapLinesAttribute, SearchAttribute, ShowSearchButtonAttribute, MultiCaretAttribute, CompletionsAttribute, StatusBarAttribute, FormatBarAttribute];
 
         const attachObserver = context.observeComponents(context.root, RootSelector, { childList: true, attributeFilter, removed: () => this.prune() }, roots => this.attach(roots));
 
@@ -83,7 +83,7 @@ export class CodeInputEngine {
                 return;
 
             for (const component of change.components) {
-                const editor = this.editors.get(component as HTMLElement);
+                const editor = this.ensureAttached(component);
 
                 if (change.propertyName === "Value")
                     editor?.refresh(change.value);
@@ -140,6 +140,20 @@ export class CodeInputEngine {
                 editor.dispose();
             }
         }
+    }
+
+    private ensureAttached(component: Element): CodeEditor | undefined {
+        if (!(component instanceof HTMLElement))
+            return undefined;
+
+        const existing = this.editors.get(component);
+
+        if (existing !== undefined || !component.isConnected || !component.matches(RootSelector))
+            return existing;
+
+        this.attach([component]);
+
+        return this.editors.get(component);
     }
 
     private attach(roots: Iterable<HTMLElement>): void {

@@ -12,7 +12,7 @@
     // Same header/field/message shell as the text area.
     display: flex;
     flex-direction: column;
-    gap: @ui-space-1;
+    gap: @ui-field-caption-gap;
     .ui-responsive-property(height, --ui-height, auto);
     .ui-responsive-property(max-width, --ui-max-width, 100%);
     font: inherit;
@@ -311,33 +311,19 @@
 @ui-code-search-field-width: 11rem;
 
 // A popup's look and fade, placed inside the field rather than as a popup is; the look carries the surface its fields step off.
-// Touch trigger for the find panel where no Ctrl+F hardware shortcut exists; hidden on fine pointers and while the panel stands open.
-.ui-code-input__search-open {
-    display: none;
-}
+// The header-row button (and dialog action when expanded) toggling the find panel on every device; `aria-pressed` holds the open state.
+.ui-code-input__search-toggle {
+    aspect-ratio: 1;
+    padding: 0.125rem;
+    .ui-glyph-host();
 
-@media @{ui-coarse-pointer} {
-    .ui-code-input[data-ui-code-search]:not(.ui-disabled, .ui-loading) .ui-code-input__search-open:not([hidden]) {
-        position: absolute;
-        top: 0.375rem;
-        right: 0.375rem;
-        z-index: 2;
-        display: inline-flex;
-        min-width: @ui-button-height-sm;
-        min-height: @ui-button-height-sm;
-        padding: @ui-space-1;
-        background: color-mix(in srgb, var(--ui-color-surface) 84%, transparent);
-        color: @ui-text-muted;
+    &::before {
+        .ui-glyph(@ui-glyph-search; @ui-glyph-md);
+    }
 
-        > .ui-icon {
-            font-size: @ui-glyph-md;
-        }
-
-        &::after {
-            content: "";
-            position: absolute;
-            inset: -0.375rem;
-        }
+    &[aria-pressed="true"] {
+        background-image: linear-gradient(var(--ui-wash-hover), var(--ui-wash-hover));
+        color: var(--ui-color-on-surface);
     }
 }
 
@@ -524,7 +510,7 @@
     .ui-popup-open(flex);
     .ui-entry-list();
     min-width: 12rem;
-    max-height: calc(10 * @ui-list-row-height + 9 * @ui-list-entry-gap + 2 * @ui-space-1 + 2 * var(--ui-border-width, 1px));
+    max-height: calc(10.5 * @ui-list-row-height + 10 * @ui-list-entry-gap + @ui-space-1 + 2 * var(--ui-border-width, 1px));
     margin: 0;
     list-style: none;
 }

@@ -96,6 +96,7 @@ internal sealed class EditorView : CodeInputDemoView, IUIViewDefinition
                 .BindWrapLines<CodeInputController>(static c => c.WrapLines)
                 .BindIsReadOnly<CodeInputController>(static c => c.ReadOnly)
                 .BindSearch<CodeInputController>(static c => c.Search)
+                .SetShowSearchButton()
                 .BindMultiCaret<CodeInputController>(static c => c.MultiCaret)
                 .BindTabSize<CodeInputController>(static c => c.TabSize)
                 .BindStatusBar<CodeInputController>(static c => c.StatusBar)

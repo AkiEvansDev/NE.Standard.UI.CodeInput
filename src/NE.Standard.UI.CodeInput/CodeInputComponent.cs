@@ -155,6 +155,12 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     public bool? Search { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the header row includes a compact toggle button for the find/replace panel.
+    /// </summary>
+    [UIComponentProperty(DefaultValue = false)]
+    public bool? ShowSearchButton { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the field takes more than one caret; the keys are the package README's, under "Several carets".
     /// </summary>
     [UIComponentProperty(DefaultValue = true)]
@@ -259,6 +265,10 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
     public bool? ExpandedSearch { get; set; }
 
+    /// <summary>Gets or sets whether the header search toggle button is shown while expanded in the modal dialog; unset, keeps <see cref="ShowSearchButton"/>.</summary>
+    [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
+    public bool? ExpandedShowSearchButton { get; set; }
+
     /// <summary>Gets or sets whether multiple carets are enabled while expanded in the modal dialog; unset, keeps <see cref="MultiCaret"/>.</summary>
     [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
     public bool? ExpandedMultiCaret { get; set; }
@@ -305,6 +315,12 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
         Rows = rows;
         return Self;
     }
+
+    /// <summary>
+    /// Shows the compact find/replace toggle button in the header row.
+    /// </summary>
+    public T SetShowSearchButton()
+        => SetShowSearchButton(true);
 
     /// <summary>
     /// Wraps long lines at the field's edge.
@@ -432,7 +448,8 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
 
     /// <summary>A multi-line field keeps its caption on top whatever <c>TitlePlacement</c> asks, as its renderer draws it.</summary>
     public override UISize? CaptionRowBox(UIResponsiveTier tier)
-        => InputCaptionRow.Box(this, tier, honoursInside: false);
+        => InputCaptionRow.Box(this, tier, honoursInside: false)
+            ?? (Search != false && (ShowSearchButton == true || HasNonOptionalBinding(ShowSearchButtonProperty)) ? UISize.Medium : null);
 }
 
 /// <summary>
@@ -456,12 +473,13 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         Action<bool> setLineNumbers,
         Action<bool> setWrapLines,
         Action<bool> setSearch,
+        Action<bool> setShowSearchButton,
         Action<bool> setMultiCaret,
         Action<bool> setCompletions,
         Action<bool> setStatusBar,
         Action<bool> setFormatBar)
     {
-        _target = new CodeInputTarget(expandable, setLineNumbers, setWrapLines, setSearch, setMultiCaret, setCompletions, setStatusBar, setFormatBar);
+        _target = new CodeInputTarget(expandable, setLineNumbers, setWrapLines, setSearch, setShowSearchButton, setMultiCaret, setCompletions, setStatusBar, setFormatBar);
     }
 
     internal static UIExpandedCodeInputBuilder Create<T>(CodeInputComponent<T> target)
@@ -471,6 +489,7 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
             value => target.ExpandedLineNumbers = value,
             value => target.ExpandedWrapLines = value,
             value => target.ExpandedSearch = value,
+            value => target.ExpandedShowSearchButton = value,
             value => target.ExpandedMultiCaret = value,
             value => target.ExpandedCompletions = value,
             value => target.ExpandedStatusBar = value,
@@ -525,6 +544,13 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         return this;
     }
 
+    /// <summary>Sets whether the header find/replace toggle button is shown while expanded.</summary>
+    public UIExpandedCodeInputBuilder SetShowSearchButton(bool showSearchButton = true)
+    {
+        _target.SetShowSearchButton(showSearchButton);
+        return this;
+    }
+
     /// <summary>Sets whether multiple carets are enabled while expanded.</summary>
     public UIExpandedCodeInputBuilder SetMultiCaret(bool multiCaret = true)
     {
@@ -558,6 +584,7 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         Action<bool> SetLineNumbers,
         Action<bool> SetWrapLines,
         Action<bool> SetSearch,
+        Action<bool> SetShowSearchButton,
         Action<bool> SetMultiCaret,
         Action<bool> SetCompletions,
         Action<bool> SetStatusBar,
