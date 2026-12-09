@@ -34,6 +34,8 @@ api.registerValueReader({ kind: "code", read: element => readCodeValue(element) 
 api.registerConverter("code-tab-size", value => (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 8 ? String(value) : "4"));
 api.registerConverter("code-encoding", value => (typeof value === "string" && value.trim().length > 0 ? value : "utf-8"));
 api.registerConverter("code-language", value => (typeof value === "string" && value.trim().length > 0 ? value.trim() : "plain-text"));
+api.registerConverter("code-search-button", value => (value === 1 || value === 2 || value === "Touch" || value === "Always" || value === "touch" || value === "always" ? "" : null));
+api.registerConverter("code-search-button-always", value => (value === 2 || value === "Always" || value === "always" ? "" : null));
 
 // Neither engine's state is needed elsewhere, so only their disposal is returned here. The Markdown display reads its document off
 // the root's attribute, which the engine observes.

@@ -46,7 +46,7 @@ new CodeInputComponent()
 | `LineEnding` | The line break the value is sent with (`UICodeLineEndings`): unset keeps whatever the value came with, which is what the bar shows; a choice converts the text immediately. |
 | `Rows` | The number of visible text rows the field starts at; `Height` or `Fill` overrides it. |
 | `Search` | Whether Ctrl+F and Ctrl+H open find and replace (on by default). |
-| `ShowSearchButton` | Places a compact find-panel toggle button on the caption line before the expand button (off by default; requires `Search`). |
+| `ShowSearchButton`, `SearchButtonVisibility` | Places a compact `16 × 16 px` find-panel toggle button on the caption line before the expand button on touch and hoverless devices (`SetShowSearchButton()`, `UICodeSearchButtonVisibility.Touch`), or on every device (`SetShowSearchButton(UICodeSearchButtonVisibility.Always)`); off by default (`Hidden`), requires `Search`. |
 | `MultiCaret` | Whether the field takes more than one caret — see *Several carets* (on by default). |
 | `Completions` | Whether Ctrl+Space and typing open a completion list — see *Completions* (on by default). |
 | `CompletionsSource` | The URL of a JSON file of completion items and trigger characters the client loads once — see *Completions*. |
@@ -209,7 +209,7 @@ standing under one of the arrows; and, under both, the three switches — match 
 with the match count at the far end of that row, where what it says never sets the panel's width. The switches are drawn as
 marks, and a screen reader hears the words of their tooltips as their names.
 
-Ctrl+F opens the panel (as does the caption-line toggle added by `SetShowSearchButton()`), Ctrl+H opens it with the replace row out, and the row stays as the reader left it between
+Ctrl+F opens the panel (as does the caption-line toggle added by `SetShowSearchButton()` on touch devices, or on every device with `SetShowSearchButton(UICodeSearchButtonVisibility.Always)`), Ctrl+H opens it with the replace row out, and the row stays as the reader left it between
 openings. Enter and Shift+Enter step through the matches; in the replace field Enter replaces the match the reader is
 on and Ctrl+Enter replaces every one. A read-only field shows neither the replace row nor the chevron that folds it
 out. The panel's words translate through the application's localization source under the `ui.code.*` keys, exactly as

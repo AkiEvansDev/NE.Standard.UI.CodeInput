@@ -311,19 +311,43 @@
 @ui-code-search-field-width: 11rem;
 
 // A popup's look and fade, placed inside the field rather than as a popup is; the look carries the surface its fields step off.
-// The header-row button (and dialog action when expanded) toggling the find panel on every device; `aria-pressed` holds the open state.
+// The header-row button (and dialog action when expanded) toggling the find panel on touch devices by default, or on every device when
+// `data-ui-code-search-button-always` is present; `aria-pressed` holds the open state.
 .ui-code-input__search-toggle {
     aspect-ratio: 1;
-    padding: 0.125rem;
     .ui-glyph-host();
 
+    &[hidden] {
+        display: none;
+    }
+
     &::before {
-        .ui-glyph(@ui-glyph-search; @ui-glyph-md);
+        .ui-glyph(@ui-glyph-search; var(--ui-header-action-glyph, @ui-glyph-md));
     }
 
     &[aria-pressed="true"] {
         background-image: linear-gradient(var(--ui-wash-hover), var(--ui-wash-hover));
         color: var(--ui-color-on-surface);
+    }
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ui-code-input__search-toggle:not([data-ui-code-search-button-always]) {
+        display: none;
+    }
+}
+
+// Collapses the 16 px caption row on an untitled editor whose only header control is a hidden or touch-only search toggle.
+.ui-code-input[data-ui-code-search-header]:not([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) {
+    &:not([data-ui-code-search]) > .ui-input__header-row,
+    &:not([data-ui-code-search-button]) > .ui-input__header-row {
+        display: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &:not([data-ui-code-search-button-always]) > .ui-input__header-row {
+            display: none;
+        }
     }
 }
 

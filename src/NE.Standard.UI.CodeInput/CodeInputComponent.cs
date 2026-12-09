@@ -155,10 +155,16 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     public bool? Search { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the header row includes a compact toggle button for the find/replace panel.
+    /// Gets or sets whether the header row includes a compact toggle button for the find/replace panel on touch and hoverless devices.
     /// </summary>
-    [UIComponentProperty(DefaultValue = false)]
+    [UIComponentProperty(DefaultValue = false, GenerateSetter = false)]
     public bool? ShowSearchButton { get; set; }
+
+    /// <summary>
+    /// Gets or sets which devices show the caption-row find/replace toggle button.
+    /// </summary>
+    [UIComponentProperty(DefaultValue = UICodeSearchButtonVisibility.Hidden, GenerateSetter = false)]
+    public UICodeSearchButtonVisibility? SearchButtonVisibility { get; set; }
 
     /// <summary>
     /// Gets or sets whether the field takes more than one caret; the keys are the package README's, under "Several carets".
@@ -269,6 +275,10 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
     public bool? ExpandedShowSearchButton { get; set; }
 
+    /// <summary>Gets or sets which devices show the header search toggle button while expanded in the modal dialog; unset, keeps <see cref="SearchButtonVisibility"/>.</summary>
+    [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
+    public UICodeSearchButtonVisibility? ExpandedSearchButtonVisibility { get; set; }
+
     /// <summary>Gets or sets whether multiple carets are enabled while expanded in the modal dialog; unset, keeps <see cref="MultiCaret"/>.</summary>
     [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
     public bool? ExpandedMultiCaret { get; set; }
@@ -317,10 +327,51 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     }
 
     /// <summary>
-    /// Shows the compact find/replace toggle button in the header row.
+    /// Shows the compact find/replace toggle button in the header row on touch and hoverless devices.
     /// </summary>
     public T SetShowSearchButton()
-        => SetShowSearchButton(true);
+        => SetShowSearchButton(UICodeSearchButtonVisibility.Touch);
+
+    /// <summary>Sets <see cref="ShowSearchButton"/>.</summary>
+    public T SetShowSearchButton(bool? value)
+    {
+        RemoveNonOptionalBinding(ShowSearchButtonProperty);
+        RemoveNonOptionalBinding(SearchButtonVisibilityProperty);
+        ShowSearchButton = value;
+        SearchButtonVisibility = value switch
+        {
+            true => UICodeSearchButtonVisibility.Touch,
+            false => UICodeSearchButtonVisibility.Hidden,
+            null => null
+        };
+        return Self;
+    }
+
+    /// <summary>Sets when the header find/replace toggle button is shown (<see cref="UICodeSearchButtonVisibility"/>).</summary>
+    public T SetShowSearchButton(UICodeSearchButtonVisibility visibility)
+    {
+        RemoveNonOptionalBinding(ShowSearchButtonProperty);
+        RemoveNonOptionalBinding(SearchButtonVisibilityProperty);
+        ShowSearchButton = visibility != UICodeSearchButtonVisibility.Hidden;
+        SearchButtonVisibility = visibility;
+        return Self;
+    }
+
+    /// <summary>Sets <see cref="SearchButtonVisibility"/>.</summary>
+    public T SetSearchButtonVisibility(UICodeSearchButtonVisibility? value)
+    {
+        RemoveNonOptionalBinding(ShowSearchButtonProperty);
+        RemoveNonOptionalBinding(SearchButtonVisibilityProperty);
+        SearchButtonVisibility = value;
+        ShowSearchButton = value switch
+        {
+            UICodeSearchButtonVisibility.Touch or UICodeSearchButtonVisibility.Always => true,
+            UICodeSearchButtonVisibility.Hidden => false,
+            null => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown search button visibility.")
+        };
+        return Self;
+    }
 
     /// <summary>
     /// Wraps long lines at the field's edge.
@@ -449,7 +500,9 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     /// <summary>A multi-line field keeps its caption on top whatever <c>TitlePlacement</c> asks, as its renderer draws it.</summary>
     public override UISize? CaptionRowBox(UIResponsiveTier tier)
         => InputCaptionRow.Box(this, tier, honoursInside: false)
-            ?? (Search != false && (ShowSearchButton == true || HasNonOptionalBinding(ShowSearchButtonProperty)) ? UISize.Medium : null);
+            ?? (Search != false && (SearchButtonVisibility == UICodeSearchButtonVisibility.Always || HasNonOptionalBinding(SearchButtonVisibilityProperty))
+                ? Size?.Resolve(tier) ?? UISize.Medium
+                : null);
 }
 
 /// <summary>
@@ -473,7 +526,7 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         Action<bool> setLineNumbers,
         Action<bool> setWrapLines,
         Action<bool> setSearch,
-        Action<bool> setShowSearchButton,
+        Action<UICodeSearchButtonVisibility> setShowSearchButton,
         Action<bool> setMultiCaret,
         Action<bool> setCompletions,
         Action<bool> setStatusBar,
@@ -489,7 +542,11 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
             value => target.ExpandedLineNumbers = value,
             value => target.ExpandedWrapLines = value,
             value => target.ExpandedSearch = value,
-            value => target.ExpandedShowSearchButton = value,
+            visibility =>
+            {
+                target.ExpandedShowSearchButton = visibility != UICodeSearchButtonVisibility.Hidden;
+                target.ExpandedSearchButtonVisibility = visibility;
+            },
             value => target.ExpandedMultiCaret = value,
             value => target.ExpandedCompletions = value,
             value => target.ExpandedStatusBar = value,
@@ -544,10 +601,14 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         return this;
     }
 
-    /// <summary>Sets whether the header find/replace toggle button is shown while expanded.</summary>
+    /// <summary>Sets whether the header find/replace toggle button is shown on touch and hoverless devices while expanded.</summary>
     public UIExpandedCodeInputBuilder SetShowSearchButton(bool showSearchButton = true)
+        => SetShowSearchButton(showSearchButton ? UICodeSearchButtonVisibility.Touch : UICodeSearchButtonVisibility.Hidden);
+
+    /// <summary>Sets which devices show the header find/replace toggle button while expanded.</summary>
+    public UIExpandedCodeInputBuilder SetShowSearchButton(UICodeSearchButtonVisibility visibility)
     {
-        _target.SetShowSearchButton(showSearchButton);
+        _target.SetShowSearchButton(visibility);
         return this;
     }
 
@@ -584,7 +645,7 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         Action<bool> SetLineNumbers,
         Action<bool> SetWrapLines,
         Action<bool> SetSearch,
-        Action<bool> SetShowSearchButton,
+        Action<UICodeSearchButtonVisibility> SetShowSearchButton,
         Action<bool> SetMultiCaret,
         Action<bool> SetCompletions,
         Action<bool> SetStatusBar,

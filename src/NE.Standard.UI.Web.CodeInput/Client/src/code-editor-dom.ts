@@ -42,6 +42,7 @@ export const LineEndingAttribute = "data-ui-code-line-ending";
 // Drawn by the renderer: the find panel's parts, each holding one of the framework's components.
 export const FindAttribute = "data-ui-code-find";
 export const ShowSearchButtonAttribute = "data-ui-code-search-button";
+export const ShowSearchButtonAlwaysAttribute = "data-ui-code-search-button-always";
 export const SearchToggleAttribute = "data-ui-code-search-toggle";
 export const ReplaceAttribute = "data-ui-code-replace";
 export const ToggleReplaceAttribute = "data-ui-code-toggle-replace";

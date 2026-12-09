@@ -6,7 +6,7 @@ import type { DomNames, PluginEngineContext, ShortcutWords } from "ne-standard-u
 import { CodeEditorCarets } from "./code-editor-carets.ts";
 import { CodeEditorCompletions } from "./code-editor-completions.ts";
 import type { Strings } from "./code-editor-dom.ts";
-import { CloseAttribute, ContentClass, CountAttribute, CrLf, DetectedLineEndingAttribute, EncodingAttribute, FindAttribute, HighlightClass, LanguageAttribute, LineEndingAttribute, LineNumbersAttribute, MatchCaseAttribute, NextAttribute, PositionAttribute, PreviousAttribute, RegexAttribute, ReplaceAllAttribute, ReplaceAttribute, ReplaceOneAttribute, ReplaceRowClass, ScrollerClass, SearchAttribute, SearchPanelClass, SearchPartClass, SearchToggleAttribute, ShowSearchButtonAttribute, StatusBarAttribute, StatusBarClass, StatusPickerClass, TabSizeAttribute, TextClass, ToggleReplaceAttribute, WholeWordAttribute, WrapLinesAttribute } from "./code-editor-dom.ts";
+import { CloseAttribute, ContentClass, CountAttribute, CrLf, DetectedLineEndingAttribute, EncodingAttribute, FindAttribute, HighlightClass, LanguageAttribute, LineEndingAttribute, LineNumbersAttribute, MatchCaseAttribute, NextAttribute, PositionAttribute, PreviousAttribute, RegexAttribute, ReplaceAllAttribute, ReplaceAttribute, ReplaceOneAttribute, ReplaceRowClass, ScrollerClass, SearchAttribute, SearchPanelClass, SearchPartClass, SearchToggleAttribute, ShowSearchButtonAlwaysAttribute, ShowSearchButtonAttribute, StatusBarAttribute, StatusBarClass, StatusPickerClass, TabSizeAttribute, TextClass, ToggleReplaceAttribute, WholeWordAttribute, WrapLinesAttribute } from "./code-editor-dom.ts";
 import { CodeEditorEditing } from "./code-editor-editing.ts";
 import { CodeEditorFindReplace } from "./code-editor-find-replace.ts";
 import { CodeEditorFormatBar } from "./code-editor-format-bar.ts";
@@ -379,6 +379,7 @@ export class CodeEditor {
             return;
 
         this.searchToggle.hidden = !(this.searchEnabled && this.root.hasAttribute(ShowSearchButtonAttribute));
+        this.searchToggle.toggleAttribute(ShowSearchButtonAlwaysAttribute, this.root.hasAttribute(ShowSearchButtonAlwaysAttribute));
     }
 
     private get searchEnabled(): boolean {

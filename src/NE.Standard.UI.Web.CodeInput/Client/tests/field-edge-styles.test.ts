@@ -43,3 +43,10 @@ test("status-bar pickers lift under keyboard focus as under pointer hover and su
     assert.equal(focused, "var(--ui-wash-hover)");
     assert.equal(outline, "none");
 });
+
+test("search toggle respects [hidden], hides on fine-pointer hover devices unless Always is set, and scales its glyph via its host", () => {
+    assert.equal(declaration(css, ".ui-code-input__search-toggle[hidden]", "display"), "none");
+    assert.equal(declaration(css, ".ui-code-input__search-toggle", "padding"), undefined);
+    assert.match(css, /\.ui-code-input__search-toggle::before \{[^}]*font-size: var\(--ui-header-action-glyph, 1rem\);/);
+    assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) \{\s*\.ui-code-input__search-toggle:not\(\[data-ui-code-search-button-always\]\) \{\s*display: none;\s*\}\s*\}/);
+});
