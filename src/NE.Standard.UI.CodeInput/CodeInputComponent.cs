@@ -150,6 +150,12 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     public bool? WrapLines { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the editor softly fades its scrolling edges into its ground while content is scrolled beneath them; default false.
+    /// </summary>
+    [UIComponentProperty(DefaultValue = false)]
+    public bool? ScrollFade { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the field offers find and replace (Ctrl+F, Ctrl+H).
     /// </summary>
     [UIComponentProperty(DefaultValue = true)]
@@ -268,6 +274,10 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
     public bool? ExpandedWrapLines { get; set; }
 
+    /// <summary>Gets or sets whether scrolling edges fade while expanded in the modal dialog; unset, keeps <see cref="ScrollFade"/>.</summary>
+    [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
+    public bool? ExpandedScrollFade { get; set; }
+
     /// <summary>Gets or sets whether find and replace is offered while expanded in the modal dialog; unset, keeps <see cref="Search"/>.</summary>
     [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
     public bool? ExpandedSearch { get; set; }
@@ -379,6 +389,12 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     /// </summary>
     public T SetWrapLines()
         => SetWrapLines(true);
+
+    /// <summary>
+    /// Softly fades the editor's scrolling edges into its ground while content is scrolled beneath them.
+    /// </summary>
+    public T SetScrollFade()
+        => SetScrollFade(true);
 
     /// <summary>
     /// Enables or disables opening the editor in a full-height modal dialog.
@@ -528,6 +544,7 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         IExpandableInputComponent expandable,
         Action<bool> setLineNumbers,
         Action<bool> setWrapLines,
+        Action<bool> setScrollFade,
         Action<bool> setSearch,
         Action<UICodeSearchButtonVisibility> setShowSearchButton,
         Action<bool> setMultiCaret,
@@ -535,7 +552,7 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         Action<bool> setStatusBar,
         Action<bool> setFormatBar)
     {
-        _target = new CodeInputTarget(expandable, setLineNumbers, setWrapLines, setSearch, setShowSearchButton, setMultiCaret, setCompletions, setStatusBar, setFormatBar);
+        _target = new CodeInputTarget(expandable, setLineNumbers, setWrapLines, setScrollFade, setSearch, setShowSearchButton, setMultiCaret, setCompletions, setStatusBar, setFormatBar);
     }
 
     internal static UIExpandedCodeInputBuilder Create<T>(CodeInputComponent<T> target)
@@ -544,6 +561,7 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
             target,
             value => target.ExpandedLineNumbers = value,
             value => target.ExpandedWrapLines = value,
+            value => target.ExpandedScrollFade = value,
             value => target.ExpandedSearch = value,
             visibility =>
             {
@@ -597,6 +615,13 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         return this;
     }
 
+    /// <summary>Sets whether scrolling edges fade into the field's ground while expanded.</summary>
+    public UIExpandedCodeInputBuilder SetScrollFade(bool scrollFade = true)
+    {
+        _target.SetScrollFade(scrollFade);
+        return this;
+    }
+
     /// <summary>Sets whether find and replace (Ctrl+F, Ctrl+H) is offered while expanded.</summary>
     public UIExpandedCodeInputBuilder SetSearch(bool search = true)
     {
@@ -647,6 +672,7 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         IExpandableInputComponent Expandable,
         Action<bool> SetLineNumbers,
         Action<bool> SetWrapLines,
+        Action<bool> SetScrollFade,
         Action<bool> SetSearch,
         Action<UICodeSearchButtonVisibility> SetShowSearchButton,
         Action<bool> SetMultiCaret,

@@ -175,6 +175,7 @@
     font-family: @ui-font-mono;
     font-size: var(--ui-code-font-size);
     line-height: var(--ui-code-line-height);
+    isolation: isolate;
     tab-size: var(--ui-code-tab-size, 4);
 }
 
@@ -189,6 +190,94 @@
     [data-ui-code-wrap] .ui-code-input__content {
         width: 100%;
     }
+
+// Opt-in edge fades (`ScrollFade`) dissolve scrolled lines into `--ui-code-ground` preserving ClearType subpixel AA:
+// top and (when no status bar draws a bottom rule) bottom along `--ui-code-y`, plus start (past sticky line numbers) and end
+// along `--ui-code-x` only while wrapping is off and lines actually overflow horizontally.
+@supports (animation-timeline: scroll()) {
+    @media (forced-colors: none) {
+        .ui-code-input[data-ui-code-scroll-fade] .ui-code-input__scroller {
+            scroll-timeline: --ui-code-y y, --ui-code-x x;
+        }
+
+        .ui-code-input[data-ui-code-scroll-fade] .ui-code-input__scroller::before,
+        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-status]) .ui-code-input__scroller::after {
+            content: "";
+            display: block;
+            position: sticky;
+            left: 0;
+            z-index: 3;
+            width: 100%;
+            height: @ui-scroll-edge-ramp;
+            max-height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: --ui-code-y;
+        }
+
+        .ui-code-input[data-ui-code-scroll-fade] .ui-code-input__scroller::before {
+            top: 0;
+            margin-bottom: -@ui-scroll-edge-ramp;
+            background: linear-gradient(to bottom, var(--ui-code-ground), transparent);
+            animation-name: ui-scroll-edge-start;
+            animation-range: 0px @ui-scroll-edge-ramp;
+        }
+
+        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-status]) .ui-code-input__scroller::after {
+            bottom: 0;
+            margin-top: -@ui-scroll-edge-ramp;
+            background: linear-gradient(to top, var(--ui-code-ground), transparent);
+            animation-name: ui-scroll-edge-end;
+            animation-range: ~"calc(100% - @{ui-scroll-edge-ramp}) 100%";
+        }
+
+        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__content {
+            display: flex;
+        }
+
+        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__highlight {
+            flex: 1 0 auto;
+        }
+
+        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__content::before,
+        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__content::after {
+            content: "";
+            flex: 0 0 auto;
+            align-self: stretch;
+            position: sticky;
+            z-index: 2;
+            width: @ui-scroll-edge-ramp;
+            max-width: 100%;
+            pointer-events: none;
+            opacity: 0;
+            animation-timing-function: linear;
+            animation-fill-mode: both;
+            animation-timeline: --ui-code-x;
+        }
+
+        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__content::before {
+            left: 0;
+            margin-right: -@ui-scroll-edge-ramp;
+            background: linear-gradient(to right, var(--ui-code-ground), transparent);
+            animation-name: ui-scroll-edge-start;
+            animation-range: 0px @ui-scroll-edge-ramp;
+        }
+
+        .ui-code-input[data-ui-code-scroll-fade][data-ui-code-line-numbers]:not([data-ui-code-wrap]) .ui-code-input__content::before {
+            left: var(--ui-code-gutter);
+        }
+
+        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__content::after {
+            right: 0;
+            margin-left: -@ui-scroll-edge-ramp;
+            background: linear-gradient(to left, var(--ui-code-ground), transparent);
+            animation-name: ui-scroll-edge-end;
+            animation-range: ~"calc(100% - @{ui-scroll-edge-ramp}) 100%";
+        }
+    }
+}
 
 .ui-code-input__highlight {
     margin: 0;
@@ -753,10 +842,10 @@
     }
 }
 
-// Popup list scroll shades follow the scroll timeline rather than wall-clock duration.
+// Scroll-edge fades and popup list scroll shades follow the scroll timeline rather than wall-clock duration.
 @media (prefers-reduced-motion: reduce) {
-    :is(.ui-code-input__completions, .ui-code-input__heading-menu)::before,
-    :is(.ui-code-input__completions, .ui-code-input__heading-menu)::after {
+    :is(.ui-code-input__scroller, .ui-code-input__content, .ui-code-input__completions, .ui-code-input__heading-menu)::before,
+    :is(.ui-code-input__scroller, .ui-code-input__content, .ui-code-input__completions, .ui-code-input__heading-menu)::after {
         animation-duration: auto !important;
     }
 }

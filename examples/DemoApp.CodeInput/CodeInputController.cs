@@ -22,6 +22,9 @@ internal sealed partial class CodeInputController : UIControllerBase
     public partial bool WrapLines { get; set; }
 
     [RecursiveMember]
+    public partial bool ScrollFade { get; set; } = true;
+
+    [RecursiveMember]
     public partial bool ReadOnly { get; set; }
 
     [RecursiveMember]

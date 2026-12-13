@@ -35,6 +35,7 @@ internal sealed class MarkdownView : CodeInputDemoView, IUIViewDefinition
                 .SetLineNumbers(false)
                 .SetStatusBar(false)
                 .SetWrapLines()
+                .SetScrollFade()
                 .SetTabSize(2)
                 .SetHeaderAction(new ButtonComponent()
                     .SetVariant(UIButtonVariant.Ghost)
@@ -87,6 +88,7 @@ internal sealed class MarkdownView : CodeInputDemoView, IUIViewDefinition
                 .AddChild(new ScrollContainerComponent()
                     .SetHeight(Filled(UILayoutLength.Auto()))
                     .SetPadding(UIResponsive<UIThickness>.Create(UIThickness.All(0, 16, 0, 0), xl: UIThickness.All(16, 4, 16, 16)))
+                    .SetScrollFade(true)
                     .SetScrollGroup(DocumentScroll)
                     // The page's own styles: quoted words in the accent, slanted, and strong words in the primary colour.
                     .AddChild(new MarkdownDisplayComponent()

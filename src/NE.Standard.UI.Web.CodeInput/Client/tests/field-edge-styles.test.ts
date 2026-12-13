@@ -52,3 +52,15 @@ test("search toggle respects [hidden], hides on fine-pointer hover devices unles
     assert.match(css, /\.ui-code-input__search-toggle::before \{[^}]*font-size: var\(--ui-header-action-glyph, 1rem\);/);
     assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) \{\s*\.ui-code-input__search-toggle:not\(\[data-ui-code-search-button-always\]\) \{\s*display: none;\s*\}\s*\}/);
 });
+
+test("scroll fade isolates the scroller, uses ground gradients without a mask, suppresses bottom fade with a status bar, and disables horizontal fade when wrapping", () => {
+    assert.equal(declaration(css, ".ui-code-input__scroller", "isolation"), "isolate");
+    assert.equal(declaration(css, ".ui-code-input__scroller", "mask-image"), undefined);
+    assert.match(css, /\.ui-code-input\[data-ui-code-scroll-fade\] \.ui-code-input__scroller \{\s*scroll-timeline: --ui-code-y y, --ui-code-x x;\s*\}/);
+    assert.match(css, /\.ui-code-input\[data-ui-code-scroll-fade\] \.ui-code-input__scroller::before \{[\s\S]*?top: 0;[\s\S]*?background: linear-gradient\(to bottom, var\(--ui-code-ground\), transparent\);[\s\S]*?animation-name: ui-scroll-edge-start;/);
+    assert.match(css, /\.ui-code-input\[data-ui-code-scroll-fade\]:not\(\[data-ui-code-status\]\) \.ui-code-input__scroller::after \{[\s\S]*?bottom: 0;[\s\S]*?background: linear-gradient\(to top, var\(--ui-code-ground\), transparent\);[\s\S]*?animation-name: ui-scroll-edge-end;/);
+    assert.match(css, /\.ui-code-input\[data-ui-code-scroll-fade\]:not\(\[data-ui-code-wrap\]\) \.ui-code-input__content::before \{[\s\S]*?left: 0;[\s\S]*?background: linear-gradient\(to right, var\(--ui-code-ground\), transparent\);[\s\S]*?animation-name: ui-scroll-edge-start;/);
+    assert.match(css, /\.ui-code-input\[data-ui-code-scroll-fade\]\[data-ui-code-line-numbers\]:not\(\[data-ui-code-wrap\]\) \.ui-code-input__content::before \{\s*left: var\(--ui-code-gutter\);\s*\}/);
+    assert.match(css, /\.ui-code-input\[data-ui-code-scroll-fade\]:not\(\[data-ui-code-wrap\]\) \.ui-code-input__content::after \{[\s\S]*?right: 0;[\s\S]*?background: linear-gradient\(to left, var\(--ui-code-ground\), transparent\);[\s\S]*?animation-name: ui-scroll-edge-end;/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*:is\(\.ui-code-input__scroller, \.ui-code-input__content, \.ui-code-input__completions, \.ui-code-input__heading-menu\)::before,\s*:is\(\.ui-code-input__scroller, \.ui-code-input__content, \.ui-code-input__completions, \.ui-code-input__heading-menu\)::after \{\s*animation-duration: auto !important;\s*\}\s*\}/);
+});

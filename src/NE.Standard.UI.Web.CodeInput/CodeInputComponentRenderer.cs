@@ -33,6 +33,9 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
     /// <summary>On the root while long lines wrap.</summary>
     public const string WrapLinesAttribute = "data-ui-code-wrap";
 
+    /// <summary>On the root while scrolling edges fade into the field's ground.</summary>
+    public const string ScrollFadeAttribute = "data-ui-code-scroll-fade";
+
     /// <summary>On the root while the field offers find and replace.</summary>
     public const string SearchAttribute = "data-ui-code-search";
 
@@ -223,6 +226,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
 
         AddExpandedAttribute(context, CodeInputComponent.ExpandedLineNumbersProperty, LineNumbersAttribute, ref expanded);
         AddExpandedAttribute(context, CodeInputComponent.ExpandedWrapLinesProperty, WrapLinesAttribute, ref expanded);
+        AddExpandedAttribute(context, CodeInputComponent.ExpandedScrollFadeProperty, ScrollFadeAttribute, ref expanded);
         AddExpandedAttribute(context, CodeInputComponent.ExpandedSearchProperty, SearchAttribute, ref expanded);
 
         if (ResolveExpandedSearchButtonVisibility(context) is UICodeSearchButtonVisibility visibility)
@@ -257,6 +261,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
     {
         RenderFlagAttribute(context, root, CodeInputComponent.LineNumbersProperty, LineNumbersAttribute);
         RenderFlagAttribute(context, root, CodeInputComponent.WrapLinesProperty, WrapLinesAttribute);
+        RenderFlagAttribute(context, root, CodeInputComponent.ScrollFadeProperty, ScrollFadeAttribute);
         RenderFlagAttribute(context, root, CodeInputComponent.SearchProperty, SearchAttribute);
         RenderSearchButtonAttributes(context, root);
         RenderFlagAttribute(context, root, CodeInputComponent.MultiCaretProperty, MultiCaretAttribute);
