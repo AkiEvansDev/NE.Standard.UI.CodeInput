@@ -47,7 +47,7 @@ internal sealed partial class CodeInputController : UIControllerBase
     public partial string? LineEnding { get; set; }
 
     [RecursiveMember]
-    public partial UIInputAppearance Appearance { get; set; } = UIInputAppearance.Ghost;
+    public partial UIInputAppearance Appearance { get; set; } = UIInputAppearance.Filled;
 
     [RecursiveMember]
     public partial UIPhrase? Status { get; set; } = Describe(Samples[UICodeLanguages.CSharp], UICodeEncodings.Utf8, null);

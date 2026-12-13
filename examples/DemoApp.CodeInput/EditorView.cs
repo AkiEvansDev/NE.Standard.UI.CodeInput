@@ -7,6 +7,8 @@ namespace DemoApp.CodeInput;
 /// </summary>
 internal sealed class EditorView : CodeInputDemoView, IUIViewDefinition
 {
+    private const string SnippetEditorId = "code-snippet";
+
     public static string ViewKey => "codeinput.editor";
 
     protected override string Route => EditorRoute;
@@ -86,8 +88,17 @@ internal sealed class EditorView : CodeInputDemoView, IUIViewDefinition
                 )
                 .SetPlacement(1, 1, 24, 1)
             )
-            .AddChild(new CodeInputComponent()
+            .AddChild(new CodeInputComponent(SnippetEditorId)
+                .SetIcon(MaterialIcons.Outlined(CodeIcon))
                 .SetTitle("code-demo.editor.snippet")
+                .SetHeaderAction(new ButtonComponent()
+                    .SetVariant(UIButtonVariant.Ghost)
+                    .SetSize(UISize.Small)
+                    .SetIcon(MaterialIcons.Outlined(CopyIcon))
+                    .SetTooltip("code-demo.copy")
+                    .InteractOn(EventNames.Click, CopyToClipboardEffect.ValueOf(SnippetEditorId))
+                )
+                .SetExpandable()
                 // Held in the browser until Ctrl+S sends it (docs/VALUES.md §4): nothing travels while the reader types.
                 .SetFormId(CodeInputController.EditorForm)
                 .BindValue<CodeInputController>(static c => c.Code, mode: UIBindingMode.OnSubmit)
@@ -96,7 +107,7 @@ internal sealed class EditorView : CodeInputDemoView, IUIViewDefinition
                 .BindWrapLines<CodeInputController>(static c => c.WrapLines)
                 .BindIsReadOnly<CodeInputController>(static c => c.ReadOnly)
                 .BindSearch<CodeInputController>(static c => c.Search)
-                .SetShowSearchButton()
+                .SetShowSearchButton(UICodeSearchButtonVisibility.Always)
                 .BindMultiCaret<CodeInputController>(static c => c.MultiCaret)
                 .BindTabSize<CodeInputController>(static c => c.TabSize)
                 .BindStatusBar<CodeInputController>(static c => c.StatusBar)

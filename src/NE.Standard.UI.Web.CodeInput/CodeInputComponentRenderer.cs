@@ -125,8 +125,10 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         if (searchToggle is not null && expandButton is null && !HasRegion(context, RegionNames.HeaderAction))
             _ = root.Attribute(SearchOnlyHeaderAttribute);
 
-        RenderInputHeader(context, root, titleCanGoInside: false, labelForId: null, trailingHeaderAction: CombineHeaderActions(searchToggle, expandButton));
-        RenderField(context, root);
+        Action<IHtmlElementBuilder>? trailingHeaderAction = CombineHeaderActions(searchToggle, expandButton);
+
+        RenderInputHeader(context, root, titleCanGoInside: true, labelForId: null, trailingHeaderAction, actionsCanGoInside: true);
+        RenderField(context, root, trailingHeaderAction);
         RenderValidationMessage(context, root);
     }
 
@@ -381,7 +383,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         _ = root.Attribute(CompletionItemsAttribute, JsonSerializer.Serialize(new CompletionsModel(itemModels, triggers), WebWireJson.Options));
     }
 
-    private void RenderField(WebRenderContext context, IHtmlElementBuilder root)
+    private void RenderField(WebRenderContext context, IHtmlElementBuilder root, Action<IHtmlElementBuilder>? trailingHeaderAction)
     {
         _ = root.Element("div", field =>
         {
@@ -389,6 +391,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
             _ = field.Class(FieldBoxClassName);
 
             BorderStyleRenderer.RenderBorderStyle(context, field);
+            RenderInputHeaderInside(context, root, field, labelForId: null, trailingHeaderAction);
 
             _ = field.Element("div", scroller =>
             {

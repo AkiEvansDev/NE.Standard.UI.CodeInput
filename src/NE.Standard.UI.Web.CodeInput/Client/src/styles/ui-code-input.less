@@ -68,11 +68,82 @@
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
-    height: calc(var(--ui-code-rows, 12) * var(--ui-code-line-height) * var(--ui-code-font-size) + 2 * @ui-space-2 + var(--ui-code-status-height, 0px));
+    height: calc(var(--ui-code-rows, 12) * var(--ui-code-line-height) * var(--ui-code-font-size) + 2 * @ui-space-2 + var(--ui-code-header-height, 0px) + var(--ui-code-status-height, 0px));
     overflow: hidden;
     // What the sticky line numbers paint over text scrolled under them: whatever the field paints at the moment.
     --ui-code-ground: var(--ui-field-fill);
 }
+
+    .ui-code-input:not(.ui-input--underline) > .ui-code-input__field {
+        .ui-responsive-property(border-radius, --ui-border-radius, var(--ui-radius-card));
+    }
+
+    // Card-like resting 1px border on Filled code editors, kept at zero specificity on the root so hover, focus and validation win.
+    :where(.ui-code-input.ui-input--filled) > .ui-code-input__field {
+        border-color: var(--ui-color-border);
+    }
+
+    // Integrated in-box header band (`TitlePlacement.Inside`, the default): icon + title at the leading edge and 24px quiet actions at
+    // the trailing edge above `.ui-code-input__scroller` with no divider line; untitled action-only editors tuck their controls at top-right.
+    .ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]):not([data-ui-field-expanded]) {
+        --ui-code-header-height: 2.25rem;
+    }
+
+    .ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) > .ui-code-input__field > :is(.ui-input__header, .ui-input__header-row) {
+        flex: 0 0 auto;
+        min-height: 2.25rem;
+        height: auto;
+        padding: @ui-space-1 @ui-space-2 0 @ui-space-3;
+    }
+
+    .ui-code-input__field > .ui-input__header > .ui-text__body > .ui-text__header > .ui-text__title,
+    .ui-code-input__field > .ui-input__header-row > .ui-input__header > .ui-text__body > .ui-text__header > .ui-text__title {
+        color: @ui-text-ink;
+        font-size: var(--ui-text-body-font-size);
+        font-weight: var(--ui-text-title-font-weight);
+    }
+
+    .ui-code-input__field > .ui-input__header > .ui-text__icon,
+    .ui-code-input__field > .ui-input__header-row > .ui-input__header > .ui-text__icon {
+        font-size: @ui-glyph-md;
+    }
+
+    .ui-code-input.ui-input--title-inside:not([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) > .ui-code-input__field > .ui-input__header-row {
+        position: absolute;
+        top: 0.375rem;
+        right: calc(0.375rem + var(--ui-scroll-room-right, 0px));
+        z-index: 1;
+        height: auto;
+        pointer-events: none;
+
+        > .ui-input__header-action {
+            pointer-events: auto;
+        }
+    }
+
+    .ui-code-input__field > .ui-input__header-row > .ui-input__header-action,
+    .ui-code-input__field > .ui-input__header-row > .ui-input__header-action > .ui-stack-panel.ui-orientation--horizontal {
+        --ui-header-action-glyph: @ui-glyph-md;
+        gap: @ui-list-entry-gap;
+
+        > .ui-input__expand::before {
+            font-size: @ui-glyph-md;
+        }
+
+        > .ui-button,
+        > .ui-flyout > .ui-flyout__anchor > .ui-button {
+            --ui-glyph-box: @ui-button-height-sm;
+            --ui-glyph-size: @ui-glyph-md;
+            --ui-glyph-inset: 0px;
+            .ui-responsive-property(min-height, --ui-min-height, @ui-button-height-sm);
+            .ui-responsive-property(padding, --ui-padding, 0.1875rem);
+
+            &[data-ui-text-icon]:not([data-ui-text-title]) .ui-text__icon:not(.ui-icon-size--small, .ui-icon-size--medium, .ui-icon-size--large),
+            &.ui-theme-switcher .ui-theme-switcher__icon:not(.ui-icon-size--small, .ui-icon-size--medium, .ui-icon-size--large) {
+                font-size: @ui-glyph-md;
+            }
+        }
+    }
 
     // Given an explicit height, expanded into a modal dialog, or filling a full-height dialog's cell (UIDialogs.Fill), the box fills the root.
     :is(.ui-code-input[style*="--ui-height"], .ui-code-input[data-ui-field-expanded], .ui-dialog__surface > .ui-container > .ui-container > .ui-code-input:not([style*="--ui-align-v: start"], [style*="--ui-align-v: center"], [style*="--ui-align-v: end"])) > .ui-code-input__field {
@@ -340,12 +411,15 @@
 // Collapses the 16 px caption row on an untitled editor whose only header control is a hidden or touch-only search toggle.
 .ui-code-input[data-ui-code-search-header]:not([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) {
     &:not([data-ui-code-search]) > .ui-input__header-row,
-    &:not([data-ui-code-search-button]) > .ui-input__header-row {
+    &:not([data-ui-code-search]) > .ui-code-input__field > .ui-input__header-row,
+    &:not([data-ui-code-search-button]) > .ui-input__header-row,
+    &:not([data-ui-code-search-button]) > .ui-code-input__field > .ui-input__header-row {
         display: none;
     }
 
     @media (hover: hover) and (pointer: fine) {
-        &:not([data-ui-code-search-button-always]) > .ui-input__header-row {
+        &:not([data-ui-code-search-button-always]) > .ui-input__header-row,
+        &:not([data-ui-code-search-button-always]) > .ui-code-input__field > .ui-input__header-row {
             display: none;
         }
     }
@@ -355,7 +429,7 @@
     .ui-popup-look();
     .ui-popup-fade();
     position: absolute;
-    top: 0.375rem;
+    top: calc(var(--ui-code-header-height, 0px) + 0.375rem);
     right: 0.375rem;
     z-index: 2;
     flex-direction: column;

@@ -31,11 +31,12 @@ namespace NE.Standard.UI.CodeInput;
 [UIComponentPropertyBlock(typeof(IFileAcceptComponent))]
 [UIComponentPropertyBlock(typeof(ITextLengthComponent))]
 [UIComponentPropertyDefault(nameof(IFieldInputComponent.Appearance), nameof(DefaultAppearance))]
+[UIComponentPropertyDefault(nameof(IFieldInputComponent.TitlePlacement), nameof(DefaultTitlePlacement))]
 public abstract partial class CodeInputComponent<T> : InputComponentBase<T, string?>, IBorderedComponent, IFieldInputComponent, IExpandableInputComponent, IPlaceholderInputComponent, IDebounceInputComponent, IFileAcceptComponent, ITextLengthComponent, IFormSubmittingComponent, ICaretFieldComponent, IClientWriteCheckComponent
     where T : CodeInputComponent<T>, IUIComponentDefinition
 {
-    // An editor is read, not filled in: no box, focused or under the pointer (the stylesheet's part).
-    private const UIInputAppearance DefaultAppearance = UIInputAppearance.Ghost;
+    private const UIInputAppearance DefaultAppearance = UIInputAppearance.Filled;
+    private const UIInputTitlePlacement DefaultTitlePlacement = UIInputTitlePlacement.Inside;
 
     private readonly List<UIMarkdownMarkStyle> _markStyles = [];
     private readonly List<UIMarkdownSpanStyle> _spanStyles = [];
@@ -497,12 +498,14 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     public bool SubmitsForm(string eventName)
         => eventName == CodeInputEvents.Save;
 
-    /// <summary>A multi-line field keeps its caption on top whatever <c>TitlePlacement</c> asks, as its renderer draws it.</summary>
+    /// <summary>An inside header stands inside the box itself; only an explicit <see cref="UIInputTitlePlacement.Top"/> puts a caption row above it.</summary>
     public override UISize? CaptionRowBox(UIResponsiveTier tier)
-        => InputCaptionRow.Box(this, tier, honoursInside: false)
-            ?? (Search != false && (SearchButtonVisibility == UICodeSearchButtonVisibility.Always || HasNonOptionalBinding(SearchButtonVisibilityProperty))
-                ? Size?.Resolve(tier) ?? UISize.Medium
-                : null);
+        => TitlePlacement == UIInputTitlePlacement.Top
+            ? InputCaptionRow.Box(this, tier, honoursInside: false)
+                ?? (Search != false && (SearchButtonVisibility == UICodeSearchButtonVisibility.Always || HasNonOptionalBinding(SearchButtonVisibilityProperty))
+                    ? Size?.Resolve(tier) ?? UISize.Medium
+                    : null)
+            : null;
 }
 
 /// <summary>
