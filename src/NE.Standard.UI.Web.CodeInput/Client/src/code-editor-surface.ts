@@ -51,6 +51,8 @@ export class CodeEditorSurface {
 
     /** The carets as they stood when the browser was about to make an edit of its own. */
     private pendingBefore: SelectionSet | null = null;
+    private deferredRender = false;
+    private deferredReset = false;
 
     public constructor(parts: SurfaceParts, strings: Strings, getLanguage: () => string, selections: SelectionAccess, notifyTextChanged: (fromServer: boolean) => void, isInert: (element: Element) => boolean = () => false) {
         this.root = parts.root;
@@ -92,11 +94,67 @@ export class CodeEditorSurface {
     }
 
     public renderAll(): void {
+        if (!this.isLaidOut()) {
+            this.deferredRender = true;
+            this.deferredReset = true;
+            return;
+        }
+
+        this.deferredRender = false;
+        this.deferredReset = false;
         this.highlight.replaceChildren();
-        this.redraw();
+        this.applyChanges(this.highlighter.update(this.textarea.value));
+        this.updateGutter();
+    }
+
+    /** Tokenizes and renders any highlight pass deferred while the editor stood inside a hidden tab, dialog or folded section. */
+    public flushDeferredRender(): void {
+        if (!this.deferredRender || !this.isLaidOut())
+            return;
+
+        this.ensureRendered();
+    }
+
+    private isLaidOut(): boolean {
+        if (typeof this.root.closest === "function" && this.root.closest("[hidden], details:not([open])") !== null)
+            return false;
+
+        if (this.root.isConnected === true && typeof this.root.checkVisibility === "function")
+            return this.root.checkVisibility({ contentVisibilityAuto: true });
+
+        return true;
+    }
+
+    private ensureRendered(): void {
+        if (!this.deferredRender)
+            return;
+
+        const reset = this.deferredReset;
+        this.deferredRender = false;
+        this.deferredReset = false;
+
+        if (reset)
+            this.highlight.replaceChildren();
+
+        this.applyChanges(this.highlighter.update(this.textarea.value));
+        this.updateGutter();
     }
 
     private redraw(): void {
+        if (!this.isLaidOut()) {
+            this.deferredRender = true;
+            return;
+        }
+
+        if (this.deferredReset) {
+            this.deferredRender = false;
+            this.deferredReset = false;
+            this.highlight.replaceChildren();
+        }
+        else {
+            this.deferredRender = false;
+        }
+
         this.applyChanges(this.highlighter.update(this.textarea.value));
         this.updateGutter();
     }
@@ -162,6 +220,22 @@ export class CodeEditorSurface {
 
         const value = this.textarea.value;
         const caret = this.textarea.selectionEnd;
+
+        if (this.deferredRender) {
+            let line = 1;
+            let lineStart = 0;
+
+            for (let index = 0; index < caret && index < value.length; index++) {
+                if (value.charCodeAt(index) === 10) {
+                    line++;
+                    lineStart = index + 1;
+                }
+            }
+
+            this.strings.write(this.position, null, PositionWord, { line, column: caret - lineStart + 1 + this.selections.virtualColumns() });
+            return;
+        }
+
         const lineStart = value.lastIndexOf("\n", caret - 1) + 1;
         const line = this.highlighter.lineAt(lineStart) + 1;
 
@@ -341,6 +415,8 @@ export class CodeEditorSurface {
 
     /** The text's lines as the highlighter holds them. */
     public get lines(): Lines {
+        this.ensureRendered();
+
         const highlighter = this.highlighter;
         const text = this.textarea.value;
 
@@ -354,21 +430,29 @@ export class CodeEditorSurface {
 
     /** The line a text offset falls on, for the find panel's scroll-into-view. */
     public lineAt(offset: number): number {
+        this.ensureRendered();
+
         return this.highlighter.lineAt(offset);
     }
 
     /** The token just before a text offset — a comment or a string, for completions to stay out of. */
     public tokenKindAt(offset: number): TokenKind | null {
+        this.ensureRendered();
+
         return this.highlighter.tokenKindAt(offset);
     }
 
     /** The rendered line at an index, for the find panel and the carets to measure. */
     public lineElement(index: number): HTMLElement | undefined {
+        this.ensureRendered();
+
         return this.highlight.children[index] as HTMLElement | undefined;
     }
 
     /** Lays the find panel's matches over the highlighted lines and redraws whichever ones changed. */
     public applyMatches(matches: readonly { readonly from: number; readonly to: number }[], current: number): void {
+        this.ensureRendered();
+
         this.renderLines(this.highlighter.setMatches(matches, current));
     }
 

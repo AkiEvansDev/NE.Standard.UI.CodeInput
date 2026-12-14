@@ -217,3 +217,80 @@ test("CodeInputEngine and MarkdownDisplayEngine dispose observers, subscriptions
     assert.equal(patchesStopped, 1);
     assert.equal(docListeners.get("selectionchange")?.size, 0);
 });
+
+test("off-screen CodeEditorSurface defers highlight DOM until laid out or queried, while keeping caret position accurate", () => {
+    let laidOut = false;
+    let hiddenAncestor: object | null = {};
+    let writtenPosition: Readonly<Record<string, unknown>> | null | undefined;
+    const rawHighlight = {
+        childElementCount: 0,
+        innerHTML: "",
+        children: [] as unknown[],
+        replaceChildren: () => {
+            rawHighlight.innerHTML = "";
+            rawHighlight.childElementCount = 0;
+            rawHighlight.children = [];
+        }
+    };
+    const highlight = rawHighlight as unknown as HTMLElement;
+
+    const textarea = {
+        value: "first\nsecond",
+        readOnly: false,
+        selectionStart: 8,
+        selectionEnd: 8,
+        getAttribute: () => null,
+        setRangeText: () => undefined,
+        dispatchEvent: () => true
+    } as unknown as HTMLTextAreaElement;
+
+    const root = {
+        isConnected: true,
+        closest: () => hiddenAncestor,
+        checkVisibility: () => laidOut,
+        style: {
+            getPropertyValue: () => "",
+            setProperty: () => undefined
+        }
+    } as unknown as HTMLElement;
+
+    const surface = new CodeEditorSurface(
+        { root, textarea, highlight, position: {} as HTMLElement },
+        {
+            text: key => key,
+            format: key => key,
+            write: (_el, _attr, _key, args) => {
+                writtenPosition = args;
+            },
+            resolveText: () => "",
+            resolve: () => "",
+            onChange: () => () => undefined
+        },
+        () => "plain-text",
+        { read: () => singleSelection(8), write: () => undefined, virtualColumns: () => 0 },
+        () => undefined
+    );
+
+    surface.renderAll();
+    surface.writePosition();
+
+    // Deferred while inside a hidden tab or folded details: zero highlighted DOM built, yet line 2 column 3 is reported.
+    assert.equal(highlight.innerHTML, "");
+    assert.deepEqual(writtenPosition, { line: 2, column: 3 });
+
+    // Flushing while still hidden stays deferred.
+    surface.flushDeferredRender();
+    assert.equal(highlight.innerHTML, "");
+
+    // Revealed on screen: flush builds the highlighted lines immediately.
+    hiddenAncestor = null;
+    laidOut = true;
+    surface.flushDeferredRender();
+    assert.notEqual(highlight.innerHTML, "");
+
+    // Hidden again on a server push, then queried synchronously via `lines`: renders on demand.
+    laidOut = false;
+    textarea.value = "one\ntwo\nthree";
+    surface.renderAll();
+    assert.equal(surface.lines.count, 3);
+});
