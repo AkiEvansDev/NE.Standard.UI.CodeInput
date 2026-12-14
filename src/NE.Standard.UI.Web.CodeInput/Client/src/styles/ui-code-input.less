@@ -68,7 +68,7 @@
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
-    height: calc(var(--ui-code-rows, 12) * var(--ui-code-line-height) * var(--ui-code-font-size) + 2 * @ui-space-2 + var(--ui-code-header-height, 0px) + var(--ui-code-status-height, 0px));
+    height: calc(var(--ui-code-rows, 12) * var(--ui-code-line-height) * var(--ui-code-font-size) + var(--ui-code-padding-top, @ui-space-2) + @ui-space-2 + var(--ui-code-header-height, 0px) + var(--ui-code-status-height, 0px));
     overflow: hidden;
     // What the sticky line numbers paint over text scrolled under them: whatever the field paints at the moment.
     --ui-code-ground: var(--ui-field-fill);
@@ -85,8 +85,10 @@
 
     // Integrated in-box header band (`TitlePlacement.Inside`, the default): icon + title at the leading edge and 24px quiet actions at
     // the trailing edge above `.ui-code-input__scroller` with no divider line; untitled action-only editors tuck their controls at top-right.
+    // The band's own bottom clearance replaces the editor's top padding so first-line text sits naturally beneath the header.
     .ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]):not([data-ui-field-expanded]) {
         --ui-code-header-height: 2.25rem;
+        --ui-code-padding-top: 0px;
     }
 
     .ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) > .ui-code-input__field > :is(.ui-input__header, .ui-input__header-row) {
@@ -310,7 +312,7 @@
 
 .ui-code-input__highlight {
     margin: 0;
-    padding: @ui-space-2 0;
+    padding: var(--ui-code-padding-top, @ui-space-2) 0 @ui-space-2;
     font: inherit;
     color: var(--ui-color-on-surface);
     counter-reset: line;
@@ -366,7 +368,7 @@
     width: 100%;
     height: 100%;
     margin: 0;
-    padding: @ui-space-2 calc(@ui-space-2 + 1ch) @ui-space-2 var(--ui-code-gutter);
+    padding: var(--ui-code-padding-top, @ui-space-2) calc(@ui-space-2 + 1ch) @ui-space-2 var(--ui-code-gutter);
     border: none;
     outline: none;
     resize: none;

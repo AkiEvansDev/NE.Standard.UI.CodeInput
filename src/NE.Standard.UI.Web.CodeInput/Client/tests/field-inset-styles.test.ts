@@ -31,3 +31,13 @@ test("without line numbers the text stands at the field's inset, less the box's 
 test("without line numbers the caret's position on the status bar starts where the text does", () => {
     assert.match(rule(".ui-code-input:not([data-ui-code-line-numbers]) .ui-code-input__status"), /padding-left: var\(--ui-code-gutter\);/);
 });
+
+test("an integrated inside header band drops the editor's top padding in lockstep across field height, highlight, and textarea", () => {
+    const insideHeader = rule(".ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]):not([data-ui-field-expanded])");
+
+    assert.match(insideHeader, /--ui-code-header-height: 2\.25rem;/);
+    assert.match(insideHeader, /--ui-code-padding-top: 0px;/);
+    assert.match(rule(".ui-code-input__field"), /var\(--ui-code-padding-top, 0\.5rem\) \+ 0\.5rem/);
+    assert.match(rule(".ui-code-input__highlight"), /padding: var\(--ui-code-padding-top, 0\.5rem\) 0 0\.5rem;/);
+    assert.match(rule(".ui-code-input__text"), /padding: var\(--ui-code-padding-top, 0\.5rem\) calc\(0\.5rem \+ 1ch\) 0\.5rem var\(--ui-code-gutter\);/);
+});
