@@ -2,12 +2,12 @@
 
 Each section below becomes the GitHub release body for that tag (`v<version>` in `NE.Standard.UI.CodeInput`) and is removed from this file after the release is cut.
 
-## 2.19.2
+## 2.20.0
 
 ### Added
 
-- **Opt-in scroll-edge ground shading (`CodeInputComponent.ScrollFade` / `SetScrollFade` / `ExpandedScrollFade`):** adds pure-CSS `scroll-timeline` edge fades (`data-ui-code-scroll-fade`) painted over `--ui-code-ground` inside `.ui-code-input__scroller` without `mask-image` compositing (preserving ClearType subpixel antialiasing), automatically suppressing the bottom fade when the status bar is visible and horizontal fades when lines wrap or fit without horizontal overflow, with independent modal dialog override via `SetExpandable(expand => expand.SetScrollFade(...))`.
+- Inline header title editing on `CodeInputComponent` (`IRenamableItemsComponent`, `IRenamableComponent`, `SetRenamable`, `BindRenamedTitle`, `OnRename*`, `.Editable(...)`, `RenameItemEffect`, and a right-aligned pencil button in `[Rename] [HeaderAction] | [Search] [Expand]` both inline and inside the `SetExpandable` modal dialog, independent of `IsReadOnly`), alongside `24 px` compact sizing, colored icon/title hover feedback, and a vertical hairline divider between edit/custom actions and system controls in `SetHeaderAction` / `SetHeaderActions`.
 
 ### Changed
 
-- Built on the framework's 2.19.2 release.
+- Built on the framework's 2.20.0 release.

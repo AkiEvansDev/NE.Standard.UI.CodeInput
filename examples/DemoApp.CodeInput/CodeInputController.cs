@@ -13,6 +13,9 @@ internal sealed partial class CodeInputController : UIControllerBase
     public partial string Language { get; set; } = UICodeLanguages.CSharp;
 
     [RecursiveMember]
+    public partial string FileName { get; set; } = DefaultFileNames[UICodeLanguages.CSharp];
+
+    [RecursiveMember]
     public partial string Code { get; set; } = Samples[UICodeLanguages.CSharp];
 
     [RecursiveMember]
@@ -53,7 +56,7 @@ internal sealed partial class CodeInputController : UIControllerBase
     public partial UIInputAppearance Appearance { get; set; } = UIInputAppearance.Filled;
 
     [RecursiveMember]
-    public partial UIPhrase? Status { get; set; } = Describe(Samples[UICodeLanguages.CSharp], UICodeEncodings.Utf8, null);
+    public partial UIPhrase? Status { get; set; } = Describe(DefaultFileNames[UICodeLanguages.CSharp], Samples[UICodeLanguages.CSharp], UICodeEncodings.Utf8, null);
 
     /// <summary>The form the editor's text is held in until it is saved.</summary>
     public const string EditorForm = "editor";
@@ -65,24 +68,40 @@ internal sealed partial class CodeInputController : UIControllerBase
     [UICommand]
     public UICommandResult ChangeLanguage()
     {
+        FileName = DefaultFileNames.TryGetValue(Language, out var fileName) ? fileName : "snippet.txt";
         Code = Samples.TryGetValue(Language, out var sample) ? sample : string.Empty;
-        Status = Describe(Code, Encoding, LineEnding);
+        Status = Describe(FileName, Code, Encoding, LineEnding);
 
         return UICommandResult.Ok([new DiscardFormEffect(EditorForm)]);
     }
 
+    /// <summary>Updates the status line after the editor's file caption was renamed in place.</summary>
+    [UICommand]
+    public void RenameFile()
+        => Status = Describe(FileName, Code, Encoding, LineEnding);
+
     /// <summary>Ctrl+S in the editor: the value has already arrived, so this is where an application would write it out — in <c>Encoding</c>.</summary>
     [UICommand]
     public void Save()
-        => Status = UIPhrase.Of("code-demo.editor.saved", ("time", DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture)), ("status", Describe(Code, Encoding, LineEnding)));
+        => Status = UIPhrase.Of("code-demo.editor.saved", ("time", DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture)), ("status", Describe(FileName, Code, Encoding, LineEnding)));
 
     /// <summary>Puts the language's sample back, from the server: what a value pushed onto a live editor looks like.</summary>
     [UICommand]
     public UICommandResult ResetSample()
         => ChangeLanguage();
 
-    /// <summary>What the server holds: the lines, the characters, the encoding by the name the status bar lists, and the ending.</summary>
-    private static UIPhrase Describe(string code, string? encoding, string? lineEnding)
+    /// <summary>Clears the snippet text from the server.</summary>
+    [UICommand]
+    public UICommandResult ClearCode()
+    {
+        Code = string.Empty;
+        Status = Describe(FileName, Code, Encoding, LineEnding);
+
+        return UICommandResult.Ok([new DiscardFormEffect(EditorForm)]);
+    }
+
+    /// <summary>What the server holds: the file name, the lines, the characters, the encoding by the name the status bar lists, and the ending.</summary>
+    private static UIPhrase Describe(string fileName, string code, string? encoding, string? lineEnding)
     {
         var lines = code.Length == 0 ? 0 : code.Split('\n').Length;
         var ending = lineEnding ?? (code.Contains("\r\n", StringComparison.Ordinal) ? UICodeLineEndings.CrLf : UICodeLineEndings.Lf);
@@ -93,8 +112,23 @@ internal sealed partial class CodeInputController : UIControllerBase
         UIPhrase lineCount = UIPhrase.Of("code-demo.editor.lines", ("count", lines));
         UIPhrase characterCount = UIPhrase.Of("code-demo.editor.characters", ("count", code.Length));
 
-        return UIPhrase.Of("code-demo.editor.status", ("lines", lineCount), ("characters", characterCount), ("encoding", encodingName), ("ending", ending.ToUpperInvariant()));
+        return UIPhrase.Of("code-demo.editor.status", ("file", UIPhrase.Text(fileName)), ("lines", lineCount), ("characters", characterCount), ("encoding", encodingName), ("ending", ending.ToUpperInvariant()));
     }
+
+    private static readonly Dictionary<string, string> DefaultFileNames = new(StringComparer.Ordinal)
+    {
+        [UICodeLanguages.PlainText] = "ticket-48213.txt",
+        [UICodeLanguages.Json] = "api-eu-west-1.json",
+        [UICodeLanguages.Css] = "status.css",
+        [UICodeLanguages.Less] = "status.less",
+        [UICodeLanguages.JavaScript] = "servers.js",
+        [UICodeLanguages.TypeScript] = "subscription.ts",
+        [UICodeLanguages.Html] = "status.html",
+        [UICodeLanguages.Bash] = "provision.sh",
+        [UICodeLanguages.CSharp] = "DiskHealthCheck.cs",
+        [UICodeLanguages.Python] = "headroom.py",
+        [UICodeLanguages.Markdown] = "runbook.md"
+    };
 
     // Each sample has more than keywords — strings, numbers, comments, nesting, operators and a construction of its own — and each
     // is a text an operator of the demo's host would edit (docs/DEMO-THEME.md).

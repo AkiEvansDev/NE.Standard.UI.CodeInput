@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using NE.Standard.UI.Abstractions.Interaction;
+using NE.Standard.UI.Abstractions.Recursive;
 using NE.Standard.UI.Authoring.Components;
+using NE.Standard.UI.Primitives.Binding;
 
 namespace NE.Standard.UI.CodeInput;
 
@@ -88,5 +91,38 @@ public static class CodeInputComponentExtensions
     {
         ArgumentNullException.ThrowIfNull(input);
         return input.On(CodeInputEvents.ImageUpload, command, arguments);
+    }
+
+    /// <summary>
+    /// Makes the code field's header title editable in place (double-click, F2 or the quiet pencil button), binding both its shown title
+    /// and its two-way renamed title to <paramref name="titlePath"/> and optionally running <paramref name="renameCommand"/> on commit.
+    /// </summary>
+    public static CodeInputComponent Editable<TSource>(this CodeInputComponent input, Expression<Func<TSource, object?>> titlePath, UIBindingScope scope = UIBindingScope.Root, string? renameCommand = null)
+        => input.Editable(RecursivePath.FromExpression(titlePath).ToString(), scope, renameCommand);
+
+    /// <inheritdoc cref="Editable{TSource}(CodeInputComponent, Expression{Func{TSource, object?}}, UIBindingScope, string?)"/>
+    public static T Editable<T, TSource>(this T input, Expression<Func<TSource, object?>> titlePath, UIBindingScope scope = UIBindingScope.Root, string? renameCommand = null)
+        where T : CodeInputComponent<T>, IUIComponentDefinition
+        => input.Editable(RecursivePath.FromExpression(titlePath).ToString(), scope, renameCommand);
+
+    /// <inheritdoc cref="Editable{TSource}(CodeInputComponent, Expression{Func{TSource, object?}}, UIBindingScope, string?)"/>
+    public static T Editable<T>(this T input, string titlePath, UIBindingScope scope = UIBindingScope.Root, string? renameCommand = null)
+        where T : CodeInputComponent<T>, IUIComponentDefinition
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentException.ThrowIfNullOrWhiteSpace(titlePath);
+
+        _ = input
+            .BindTitle(titlePath, scope)
+            .BindRenamedTitle(titlePath, scope)
+            .AsContent(ITextBaseComponent.TitleProperty)
+            .SetRenamable(true);
+
+        if (renameCommand is null)
+            return input;
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(renameCommand);
+
+        return input.OnRename(renameCommand);
     }
 }

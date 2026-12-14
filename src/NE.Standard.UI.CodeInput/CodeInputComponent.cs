@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using NE.Standard.UI.Abstractions.Binding.Properties;
+using NE.Standard.UI.Abstractions.Interaction;
 using NE.Standard.UI.Abstractions.Styling;
 using NE.Standard.UI.Authoring.BuiltIns;
 using NE.Standard.UI.Authoring.Components;
@@ -12,6 +13,7 @@ using NE.Standard.UI.Components.Foundation.Inputs;
 using NE.Standard.UI.Primitives.Annotations;
 using NE.Standard.UI.Primitives.Binding;
 using NE.Standard.UI.Primitives.Constants;
+using NE.Standard.UI.Primitives.Interaction;
 using NE.Standard.UI.Primitives.Styling;
 
 namespace NE.Standard.UI.CodeInput;
@@ -30,9 +32,11 @@ namespace NE.Standard.UI.CodeInput;
 [UIComponentPropertyBlock(typeof(IDebounceInputComponent))]
 [UIComponentPropertyBlock(typeof(IFileAcceptComponent))]
 [UIComponentPropertyBlock(typeof(ITextLengthComponent))]
+[UIComponentPropertyBlock(typeof(IRenamableItemsComponent))]
+[UIComponentPropertyBlock(typeof(IRenamableComponent))]
 [UIComponentPropertyDefault(nameof(IFieldInputComponent.Appearance), nameof(DefaultAppearance))]
 [UIComponentPropertyDefault(nameof(IFieldInputComponent.TitlePlacement), nameof(DefaultTitlePlacement))]
-public abstract partial class CodeInputComponent<T> : InputComponentBase<T, string?>, IBorderedComponent, IFieldInputComponent, IExpandableInputComponent, IPlaceholderInputComponent, IDebounceInputComponent, IFileAcceptComponent, ITextLengthComponent, IFormSubmittingComponent, ICaretFieldComponent, IClientWriteCheckComponent
+public abstract partial class CodeInputComponent<T> : InputComponentBase<T, string?>, IBorderedComponent, IFieldInputComponent, IExpandableInputComponent, IPlaceholderInputComponent, IDebounceInputComponent, IFileAcceptComponent, ITextLengthComponent, IRenamableItemsComponent, IRenamableComponent, IFormSubmittingComponent, ICaretFieldComponent, IClientWriteCheckComponent
     where T : CodeInputComponent<T>, IUIComponentDefinition
 {
     private const UIInputAppearance DefaultAppearance = UIInputAppearance.Filled;
@@ -510,6 +514,47 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
         return Self;
     }
 
+    /// <summary>
+    /// Registers a command invoked after an inline rename wrote the code field's new title back.
+    /// </summary>
+    public T OnRename(string command)
+        => OnRename(command, []);
+
+    /// <summary>
+    /// Registers a command invoked after an inline rename wrote the code field's new title back, with UI action arguments.
+    /// </summary>
+    public T OnRename(string command, params KeyValuePair<string, UIActionArgument>[] arguments)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(command);
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        return On(EventNames.Rename, command, arguments);
+    }
+
+    /// <summary>
+    /// Registers a command invoked after an inline rename wrote the code field's new title back, with literal argument values.
+    /// </summary>
+    public T OnRenameLiteral(string command, params KeyValuePair<string, object?>[] arguments)
+        => OnRename(command, UIActionArgument.Literals(arguments));
+
+    /// <summary>
+    /// Registers a command invoked after an inline rename wrote the code field's new title back, passing the enclosing row's item as an argument.
+    /// </summary>
+    public T OnRenameWithItem(string command, string argumentName = "item")
+        => OnRename(command, UIAction.ArgCurrentItem(argumentName));
+
+    /// <summary>
+    /// Registers a command invoked after an inline rename wrote the code field's new title back, passing the enclosing row's key as an argument.
+    /// </summary>
+    public T OnRenameWithItemKey(string command, string argumentName = "id")
+        => OnRename(command, UIAction.ArgCurrentItemKey(argumentName));
+
+    /// <summary>
+    /// Registers a command invoked after an inline rename wrote the code field's new title back, with an argument derived from the specified <paramref name="argumentKind"/>.
+    /// </summary>
+    public T OnRenameWith(string command, string argumentName, UIActionArgumentKind argumentKind)
+        => OnRename(command, UIAction.ArgCurrent(argumentKind, argumentName));
+
     /// <summary>Its save submits its form, so an <c>OnSubmit</c> value goes before the command (<c>code-input.ts</c> registers it so).</summary>
     public bool SubmitsForm(string eventName)
         => eventName == CodeInputEvents.Save;
@@ -518,7 +563,8 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     public override UISize? CaptionRowBox(UIResponsiveTier tier)
         => TitlePlacement == UIInputTitlePlacement.Top
             ? InputCaptionRow.Box(this, tier, honoursInside: false)
-                ?? (Search != false && (SearchButtonVisibility == UICodeSearchButtonVisibility.Always || HasNonOptionalBinding(SearchButtonVisibilityProperty))
+                ?? (Renamable == true || HasNonOptionalBinding(RenamableProperty)
+                    || (Search != false && (SearchButtonVisibility == UICodeSearchButtonVisibility.Always || HasNonOptionalBinding(SearchButtonVisibilityProperty)))
                     ? Size?.Resolve(tier) ?? UISize.Medium
                     : null)
             : null;

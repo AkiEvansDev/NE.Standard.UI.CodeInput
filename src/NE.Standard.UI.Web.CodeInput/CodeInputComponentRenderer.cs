@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
+using NE.Standard.UI.Abstractions.Binding.Addresses;
 using NE.Standard.UI.Abstractions.Binding.Properties;
 using NE.Standard.UI.Abstractions.Identity;
 using NE.Standard.UI.Authoring.Components;
@@ -47,6 +48,9 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
 
     /// <summary>On the root when the search toggle is the sole control in <c>.ui-input__header-action</c>.</summary>
     public const string SearchOnlyHeaderAttribute = "data-ui-code-search-header";
+
+    /// <summary>On the root when the search toggle is the sole system control after the header divider.</summary>
+    public const string SearchOnlyTrailingAttribute = "data-ui-code-search-trailing";
 
     /// <summary>On the header search toggle button.</summary>
     public const string SearchToggleAttribute = "data-ui-code-search-toggle";
@@ -125,14 +129,62 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         Action<IHtmlElementBuilder>? expandButton = RenderExpandableInput(context, root, BuildExpandedAttributes(context));
         Action<IHtmlElementBuilder>? searchToggle = BuildSearchToggleAction(context, expandable);
 
-        if (searchToggle is not null && expandButton is null && !HasRegion(context, RegionNames.HeaderAction))
-            _ = root.Attribute(SearchOnlyHeaderAttribute);
+        var hasHeaderAction = HasRegion(context, RegionNames.HeaderAction);
+        var hasRenameTrigger = HasInputRenameTrigger(context);
+
+        if (searchToggle is not null && expandButton is null)
+        {
+            if (!hasHeaderAction && !hasRenameTrigger)
+                _ = root.Attribute(SearchOnlyHeaderAttribute);
+            else
+                _ = root.Attribute(SearchOnlyTrailingAttribute);
+        }
 
         Action<IHtmlElementBuilder>? trailingHeaderAction = CombineHeaderActions(searchToggle, expandButton);
 
-        RenderInputHeader(context, root, titleCanGoInside: true, labelForId: null, trailingHeaderAction, actionsCanGoInside: true);
-        RenderField(context, root, trailingHeaderAction);
+        void ConfigureHeader(IHtmlElementBuilder header)
+        {
+            RenderHeaderRename(context, header);
+        }
+
+        RenderInputHeader(context, root, titleCanGoInside: true, labelForId: null, trailingHeaderAction, actionsCanGoInside: true, ConfigureHeader);
+        RenderField(context, root, trailingHeaderAction, ConfigureHeader);
         RenderValidationMessage(context, root);
+    }
+
+    private static readonly WebDomOperation[] HeaderRenamableOperations =
+    [
+        WebDomOperation.ToggleAttribute(WebAttributes.TextRenamable, condition: WebValueCondition.IsTrue),
+        WebDomOperation.ToggleAttribute(WebAttributes.NoRowOpen, condition: WebValueCondition.IsTrue)
+    ];
+
+    private static readonly WebDomOperation[] HeaderRenamedTitleOperations = [WebDomOperation.Attribute(WebAttributes.TextRenamedTitle, converter: WebDomConverters.NonBlankText)];
+
+    private static void RenderHeaderRename(WebRenderContext context, IHtmlElementBuilder header)
+    {
+        _ = RenderProperty<bool?>(context, header, IRenamableItemsComponent.RenamableProperty, static (element, renamable) =>
+        {
+            if (renamable == true)
+            {
+                _ = element
+                    .Attribute(WebAttributes.TextRenamable, string.Empty)
+                    .Attribute(WebAttributes.NoRowOpen, string.Empty);
+            }
+        }, HeaderRenamableOperations);
+
+        _ = ResolveRenderValue(context, IRenamableComponent.RenamedTitleProperty, out string? renamedTitle, out CompiledUIBinding? binding);
+
+        if (!string.IsNullOrWhiteSpace(renamedTitle)
+            || binding is not null
+            || context.Metadata.IsExposed(new UIPropertyAddress(context.Node.ComponentId, IRenamableComponent.RenamedTitleProperty)))
+        {
+            _ = header.Attribute(WebAttributes.ValueKind, WebValueKinds.TextTitle);
+            _ = RenderProperty<string?>(context, header, IRenamableComponent.RenamedTitleProperty, static (element, value) =>
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                    _ = element.Attribute(WebAttributes.TextRenamedTitle, value);
+            }, HeaderRenamedTitleOperations);
+        }
     }
 
     private static Action<IHtmlElementBuilder>? CombineHeaderActions(Action<IHtmlElementBuilder>? first, Action<IHtmlElementBuilder>? second)
@@ -388,7 +440,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         _ = root.Attribute(CompletionItemsAttribute, JsonSerializer.Serialize(new CompletionsModel(itemModels, triggers), WebWireJson.Options));
     }
 
-    private void RenderField(WebRenderContext context, IHtmlElementBuilder root, Action<IHtmlElementBuilder>? trailingHeaderAction)
+    private void RenderField(WebRenderContext context, IHtmlElementBuilder root, Action<IHtmlElementBuilder>? trailingHeaderAction, Action<IHtmlElementBuilder> configureHeader)
     {
         _ = root.Element("div", field =>
         {
@@ -396,7 +448,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
             _ = field.Class(FieldBoxClassName);
 
             BorderStyleRenderer.RenderBorderStyle(context, field);
-            RenderInputHeaderInside(context, root, field, labelForId: null, trailingHeaderAction);
+            RenderInputHeaderInside(context, root, field, labelForId: null, trailingHeaderAction, configureHeader);
 
             _ = field.Element("div", scroller =>
             {
@@ -505,6 +557,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
     private void RenderTextarea(WebRenderContext context, IHtmlElementBuilder root, IHtmlElementBuilder textarea)
     {
         _ = textarea.Class($"{ClassName}__text");
+        _ = textarea.Attribute(WebAttributes.ValueHolder);
         // Read by the package's own reader, which puts the chosen line ending back into the text the browser holds as LF.
         _ = textarea.Attribute(WebAttributes.ValueKind, ValueKind);
         _ = textarea.Attribute("spellcheck", "false");

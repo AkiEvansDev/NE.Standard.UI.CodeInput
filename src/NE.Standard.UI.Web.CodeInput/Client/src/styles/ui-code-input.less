@@ -121,12 +121,23 @@
         }
     }
 
+    .ui-code-input__field > .ui-input__header-row > .ui-input__header[data-ui-text-renaming] + .ui-input__header-action > .ui-input__rename {
+        background-color: var(--ui-wash-hover);
+        color: var(--ui-color-on-surface);
+    }
+
+    .ui-code-input__field > .ui-input__header-row > .ui-input__header-action > .ui-input__header-divider {
+        height: 1rem;
+        margin-inline: 0.25rem;
+    }
+
     .ui-code-input__field > .ui-input__header-row > .ui-input__header-action,
     .ui-code-input__field > .ui-input__header-row > .ui-input__header-action > .ui-stack-panel.ui-orientation--horizontal {
         --ui-header-action-glyph: @ui-glyph-md;
         gap: @ui-list-entry-gap;
 
-        > .ui-input__expand::before {
+        > .ui-input__expand::before,
+        > .ui-input__rename::before {
             font-size: @ui-glyph-md;
         }
 
@@ -138,9 +149,27 @@
             .ui-responsive-property(min-height, --ui-min-height, @ui-button-height-sm);
             .ui-responsive-property(padding, --ui-padding, 0.1875rem);
 
+            &[data-ui-text-title] {
+                .ui-responsive-property(padding, --ui-padding, 0.125rem @ui-space-2);
+                font-size: var(--ui-text-caption-font-size);
+            }
+
             &[data-ui-text-icon]:not([data-ui-text-title]) .ui-text__icon:not(.ui-icon-size--small, .ui-icon-size--medium, .ui-icon-size--large),
             &.ui-theme-switcher .ui-theme-switcher__icon:not(.ui-icon-size--small, .ui-icon-size--medium, .ui-icon-size--large) {
                 font-size: @ui-glyph-md;
+            }
+
+            // Inside the 36 px in-box header band, 24 px ghost actions keep the subtle pill wash like the expanded modal header.
+            &.ui-button--ghost {
+                @media @{ui-can-hover} {
+                    &@{ui-button-live}:hover {
+                        background-color: var(--ui-wash-hover);
+                    }
+                }
+
+                &@{ui-button-live}:active {
+                    background-color: var(--ui-wash-active);
+                }
             }
         }
     }
@@ -509,6 +538,23 @@
     @media (hover: hover) and (pointer: fine) {
         &:not([data-ui-code-search-button-always]) > .ui-input__header-row,
         &:not([data-ui-code-search-button-always]) > .ui-code-input__field > .ui-input__header-row {
+            display: none;
+        }
+    }
+}
+
+// Hides the header divider when the search toggle is the sole system control after it and is hidden on the current state or pointer.
+.ui-code-input[data-ui-code-search-trailing] {
+    &:not([data-ui-code-search]) > .ui-input__header-row > .ui-input__header-action > .ui-input__header-divider:not([hidden]),
+    &:not([data-ui-code-search]) > .ui-code-input__field > .ui-input__header-row > .ui-input__header-action > .ui-input__header-divider:not([hidden]),
+    &:not([data-ui-code-search-button]) > .ui-input__header-row > .ui-input__header-action > .ui-input__header-divider:not([hidden]),
+    &:not([data-ui-code-search-button]) > .ui-code-input__field > .ui-input__header-row > .ui-input__header-action > .ui-input__header-divider:not([hidden]) {
+        display: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &:not([data-ui-code-search-button-always]) > .ui-input__header-row > .ui-input__header-action > .ui-input__header-divider:not([hidden]),
+        &:not([data-ui-code-search-button-always]) > .ui-code-input__field > .ui-input__header-row > .ui-input__header-action > .ui-input__header-divider:not([hidden]) {
             display: none;
         }
     }
