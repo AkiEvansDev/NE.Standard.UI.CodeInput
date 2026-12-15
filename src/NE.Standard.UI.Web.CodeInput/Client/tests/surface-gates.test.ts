@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { PluginEngineContext } from "ne-standard-ui";
 import { CodeEditorSurface } from "../src/code-editor-surface.ts";
+import { MarkdownSourceAttribute } from "../src/code-editor-dom.ts";
 import { CodeInputEngine } from "../src/code-input-engine.ts";
 import { MarkdownDisplayEngine } from "../src/markdown-display-engine.ts";
 import { singleSelection } from "../src/selections.ts";
@@ -293,4 +294,86 @@ test("off-screen CodeEditorSurface defers highlight DOM until laid out or querie
     textarea.value = "one\ntwo\nthree";
     surface.renderAll();
     assert.equal(surface.lines.count, 3);
+});
+
+test("off-screen MarkdownDisplayEngine defers parsing and code highlighting until revealed and releases size watches on reveal or dispose", () => {
+    let laidOut = false;
+    let hiddenAncestor: object | null = {};
+    let sizeCallback: (() => void) | null = null;
+    let sizeStopped = 0;
+    let markdown = "# Title\n\n```ts\nconst x = 1;\n```";
+
+    const body = {
+        innerHTML: "",
+        children: [] as unknown[]
+    } as unknown as HTMLElement;
+
+    const root = {
+        isConnected: true,
+        getAttribute: (name: string) => (name === MarkdownSourceAttribute ? markdown : null),
+        hasAttribute: () => false,
+        closest: (selector: string) => (selector === "a" ? null : hiddenAncestor),
+        checkVisibility: () => laidOut,
+        querySelector: () => body
+    } as unknown as HTMLElement;
+
+    let onMutation: ((roots: Iterable<HTMLElement>) => void) | null = null;
+
+    const context = {
+        root: {
+            querySelectorAll: () => [root]
+        },
+        names: {
+            sourceLine: "data-ui-source-line",
+            readOnlyClass: "ui-readonly",
+            checkboxClass: "ui-checkbox",
+            checkboxInputClass: "ui-checkbox__input",
+            checkboxBoxClass: "ui-checkbox__box",
+            smallInputClass: "ui-size--sm"
+        },
+        urls: {
+            isSafeLink: () => true,
+            isExternalLink: () => false,
+            isImageSource: () => true,
+            asBrowserReads: (url: string) => url
+        },
+        observeSize: (_el: Element, callback: () => void) => {
+            sizeCallback = callback;
+            return () => {
+                sizeStopped++;
+            };
+        },
+        observeComponents: (_root: ParentNode, _selector: string, _options: unknown, callback: (roots: Iterable<HTMLElement>) => void) => {
+            onMutation = callback;
+            return { disconnect: () => undefined };
+        }
+    } as unknown as PluginEngineContext;
+
+    const engine = new MarkdownDisplayEngine(context);
+
+    // Initially inside a hidden tab/section: zero Markdown HTML rendered and one size watch armed.
+    assert.equal(body.innerHTML, "");
+    assert.notEqual(sizeCallback, null);
+    assert.equal(sizeStopped, 0);
+
+    // Source updates while still hidden stay deferred without arming duplicate watches.
+    markdown = "# Updated\n\nParagraph";
+    onMutation!([root]);
+    assert.equal(body.innerHTML, "");
+    assert.equal(sizeStopped, 0);
+
+    // Revealed on screen: size callback flushes the latest source and releases the size watch.
+    hiddenAncestor = null;
+    laidOut = true;
+    sizeCallback!();
+    assert.match(body.innerHTML, /<h1[^>]*>Updated<\/h1>/);
+    assert.equal(sizeStopped, 1);
+
+    // Hidden again on a subsequent update, then engine disposed: remaining size watch is released.
+    laidOut = false;
+    markdown = "# Hidden Again";
+    onMutation!([root]);
+    assert.equal(sizeStopped, 1);
+    engine.dispose();
+    assert.equal(sizeStopped, 2);
 });

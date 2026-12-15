@@ -3,7 +3,7 @@
 // streams in is revealed across animation frames and patched in place, so the blocks and inline nodes already on screen stay in the
 // DOM while new words arrive.
 
-import type { PluginEngineContext } from "ne-standard-ui";
+import type { ObserveSize, PluginEngineContext } from "ne-standard-ui";
 import type { MarkdownNames } from "./code-editor-dom.ts";
 import { MarkdownBodyClass, MarkdownImageSourcesAttribute, MarkdownLineBreaksAttribute, MarkdownRootClass, MarkdownSourceAttribute, MarkdownStylesAttribute } from "./code-editor-dom.ts";
 import { escapeHtml, renderSegments } from "./highlighter.ts";
@@ -53,20 +53,23 @@ type StreamState = {
 export class MarkdownDisplayEngine {
     private readonly names: MarkdownNames;
     private readonly urls: MarkdownUrls;
+    private readonly observeSize: ObserveSize | undefined;
     // What each root was last rendered from: the observer also reports the render's own writes, and those change nothing.
     private readonly rendered = new WeakMap<HTMLElement, Drawn>();
     // The blocks each body holds, as they were rendered, one element each.
     private readonly blocks = new WeakMap<HTMLElement, readonly string[]>();
     private readonly streams = new Map<HTMLElement, StreamState>();
+    private readonly deferred = new Map<HTMLElement, () => void>();
     private readonly live = new Set<HTMLElement>();
     private readonly cleanups: (() => void)[] = [];
 
     public constructor(context: PluginEngineContext) {
         this.names = context.names;
         this.urls = context.urls;
+        this.observeSize = context.observeSize;
 
         // Watching first: a document that fails to render must not leave every display on the page without its watch.
-        const observer = context.observeComponents(context.root, RootSelector, { childList: true, addedOnly: true, attributeFilter: [MarkdownSourceAttribute, MarkdownLineBreaksAttribute] }, roots => this.renderAll(roots, false));
+        const observer = context.observeComponents(context.root, RootSelector, { childList: true, addedOnly: true, attributeFilter: [MarkdownSourceAttribute, MarkdownLineBreaksAttribute], removed: () => this.pruneDisconnected() }, roots => this.renderAll(roots, false));
         const stopLanguages = languages.onRegistered(() => {
             highlightCache.clear();
 
@@ -83,10 +86,15 @@ export class MarkdownDisplayEngine {
         this.renderAll(context.root.querySelectorAll<HTMLElement>(RootSelector), false);
     }
 
-    /** Disposes the observer, active stream frames and language subscription when the engine is disposed. */
+    /** Disposes the observer, deferred size watches, active stream frames and language subscription when the engine is disposed. */
     public dispose(): void {
         for (const root of [...this.streams.keys()])
             this.stopStream(root);
+
+        for (const stop of this.deferred.values())
+            stop();
+
+        this.deferred.clear();
 
         for (const cleanup of this.cleanups)
             cleanup();
@@ -96,12 +104,7 @@ export class MarkdownDisplayEngine {
     }
 
     private renderAll(roots: Iterable<HTMLElement>, force: boolean): void {
-        for (const root of this.live) {
-            if (!root.isConnected) {
-                this.stopStream(root);
-                this.live.delete(root);
-            }
-        }
+        this.pruneDisconnected();
 
         for (const root of roots) {
             const source = root.getAttribute(MarkdownSourceAttribute) ?? "";
@@ -114,9 +117,17 @@ export class MarkdownDisplayEngine {
             if (body === null || (!force && last?.source === source && last.lineBreaks === lineBreaks && last.insideLink === insideLink))
                 continue;
 
+            if (!isLaidOut(root)) {
+                this.stopStream(root);
+                this.live.add(root);
+                this.deferRender(root);
+                continue;
+            }
+
+            const wasDeferred = this.clearDeferred(root);
             const activeStream = this.streams.get(root);
 
-            if (!force && last !== undefined && last.lineBreaks === lineBreaks && last.insideLink === insideLink && source.length > last.source.length && source.startsWith(last.source) && (last.source.length > 0 || activeStream !== undefined || source.length <= MaxInitialStreamChunk) && canStream()) {
+            if (!force && !wasDeferred && last !== undefined && last.lineBreaks === lineBreaks && last.insideLink === insideLink && source.length > last.source.length && source.startsWith(last.source) && (last.source.length > 0 || activeStream !== undefined || source.length <= MaxInitialStreamChunk) && canStream()) {
                 this.rendered.set(root, { source, lineBreaks, insideLink });
                 this.live.add(root);
                 this.startOrExtendStream(root, body, last.source.length, source, lineBreaks, insideLink);
@@ -133,6 +144,48 @@ export class MarkdownDisplayEngine {
             this.live.add(root);
             this.draw(body, renderSafely(source, readStyles(root), readPictureSources(root), lineBreaks, insideLink, this.names, this.urls));
         }
+    }
+
+    private pruneDisconnected(): void {
+        for (const root of this.live) {
+            if (!root.isConnected) {
+                this.stopStream(root);
+                this.clearDeferred(root);
+                this.live.delete(root);
+            }
+        }
+    }
+
+    private deferRender(root: HTMLElement): void {
+        if (this.deferred.has(root))
+            return;
+
+        let active = true;
+        const stop = this.observeSize?.(root, () => {
+            if (isLaidOut(root))
+                this.renderAll([root], false);
+        });
+
+        if (!active) {
+            stop?.();
+            return;
+        }
+
+        this.deferred.set(root, () => {
+            active = false;
+            stop?.();
+        });
+    }
+
+    private clearDeferred(root: HTMLElement): boolean {
+        const stop = this.deferred.get(root);
+
+        if (stop === undefined)
+            return false;
+
+        this.deferred.delete(root);
+        stop();
+        return true;
     }
 
     private stopStream(root: HTMLElement): void {
@@ -236,6 +289,17 @@ export class MarkdownDisplayEngine {
         if (template.content.childNodes.length > 0)
             body.insertBefore(template.content, body.children[index] ?? null);
     }
+}
+
+/** Whether `root` stands in a laid-out box rather than a hidden tab, closed dialog, folded `<details>` or skipped subtree. */
+function isLaidOut(root: HTMLElement): boolean {
+    if (typeof root.closest === "function" && root.closest("[hidden], details:not([open])") !== null)
+        return false;
+
+    if (root.isConnected === true && typeof root.checkVisibility === "function")
+        return root.checkVisibility({ contentVisibilityAuto: true });
+
+    return true;
 }
 
 /** Whether the browser can pace a streaming document across animation frames without overriding reduced motion. */
