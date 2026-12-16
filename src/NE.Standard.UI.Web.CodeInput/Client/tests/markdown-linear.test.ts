@@ -3,6 +3,7 @@
 // would freeze the page on every push.
 
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -22,8 +23,10 @@ const Quick = 1000;
 const names = { sourceLine: "data-ui-source-line", readOnlyClass: "ui-readonly", checkboxClass: "ui-checkbox", checkboxInputClass: "ui-checkbox__input", checkboxBoxClass: "ui-checkbox__box", smallInputClass: "ui-input--small" } as const;
 
 // The framework's reading of an address, as the plugin surface hands it over.
-const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
-const urls = await import(pathToFileURL(resolve(repository, "src/Platforms/Web/NE.Standard.UI.Web/Client/src/rendering/url-safety.ts")).href) as MarkdownUrls;
+const here = dirname(fileURLToPath(import.meta.url));
+const monorepoClient = resolve(here, "../../../../../../src/Platforms/Web/NE.Standard.UI.Web/Client/src");
+const client = existsSync(monorepoClient) ? monorepoClient : resolve(here, "../../../../tests/framework-client");
+const urls = await import(pathToFileURL(resolve(client, "rendering/url-safety.ts")).href) as MarkdownUrls;
 
 function elapsed(read: () => void): number {
     const start = performance.now();

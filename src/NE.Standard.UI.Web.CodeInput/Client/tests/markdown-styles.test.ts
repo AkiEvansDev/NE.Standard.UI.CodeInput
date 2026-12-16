@@ -2,6 +2,7 @@
 // close — never an unclosed one, never inside code — and a document drawn again replacing only the blocks that changed.
 
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -16,8 +17,10 @@ import { markSpans } from "../src/markdown-spans.ts";
 
 const names = { sourceLine: "data-ui-source-line", readOnlyClass: "ui-readonly", checkboxClass: "ui-checkbox", checkboxInputClass: "ui-checkbox__input", checkboxBoxClass: "ui-checkbox__box", smallInputClass: "ui-input--small" } as const;
 
-const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
-const urls = await import(pathToFileURL(resolve(repository, "src/Platforms/Web/NE.Standard.UI.Web/Client/src/rendering/url-safety.ts")).href) as MarkdownUrls;
+const here = dirname(fileURLToPath(import.meta.url));
+const monorepoClient = resolve(here, "../../../../../../src/Platforms/Web/NE.Standard.UI.Web/Client/src");
+const client = existsSync(monorepoClient) ? monorepoClient : resolve(here, "../../../../tests/framework-client");
+const urls = await import(pathToFileURL(resolve(client, "rendering/url-safety.ts")).href) as MarkdownUrls;
 
 const quotes: MarkdownStyles = {
     marks: { strong: "color: red", link: "font-weight: 700" },

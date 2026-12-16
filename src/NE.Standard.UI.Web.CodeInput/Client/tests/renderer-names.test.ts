@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import * as names from "../src/code-editor-dom.ts";
@@ -28,10 +28,16 @@ const words = read("../../CodeInputStrings.cs");
 const events = read("../../../NE.Standard.UI.CodeInput/CodeInputComponentExtensions.cs");
 const pictureEffect = read("../../../NE.Standard.UI.CodeInput/InsertImageEffect.cs");
 
-// The framework's own sources, for the names its plugin surface does not carry.
-const coreWords = read("../../../../../../src/Contracts/NE.Standard.UI.Shell/Localization/UIStrings.cs");
-const glyphs = read("../../../../../../src/Contracts/NE.Standard.UI.Primitives/Constants/UIGlyphs.cs");
-const contentEndpoint = read("../../../../../../src/Platforms/Server/NE.Standard.UI.Server/Hosting/WebContentEndpoint.cs");
+function readOptional(path: string): string | null {
+    const url = new URL(path, import.meta.url);
+
+    return existsSync(url) ? code(readFileSync(url, "utf8")) : null;
+}
+
+// The framework's own sources in the monorepo, for the names its plugin surface does not carry.
+const coreWords = readOptional("../../../../../../src/Contracts/NE.Standard.UI.Shell/Localization/UIStrings.cs");
+const glyphs = readOptional("../../../../../../src/Contracts/NE.Standard.UI.Primitives/Constants/UIGlyphs.cs");
+const contentEndpoint = readOptional("../../../../../../src/Platforms/Server/NE.Standard.UI.Server/Hosting/WebContentEndpoint.cs");
 
 function assertWritten(file: string, fileName: string, name: string): void {
     assert.ok(file.includes(`"${name}"`), `${fileName} writes no "${name}", which the client looks for`);
@@ -93,8 +99,10 @@ test("the picture's event and effect are the ones the server raises and answers 
     assertWritten(events, "CodeInputComponentExtensions.cs", names.SaveEvent);
     assertWritten(pictureEffect, "InsertImageEffect.cs", names.InsertImageEffectKind);
 
-    for (const key of Object.values(names.CoreWords))
-        assertWritten(coreWords, "UIStrings.cs", key);
+    if (coreWords !== null) {
+        for (const key of Object.values(names.CoreWords))
+            assertWritten(coreWords, "UIStrings.cs", key);
+    }
 });
 
 test("the Markdown display's names are the ones its renderer writes", () => {
@@ -104,11 +112,15 @@ test("the Markdown display's names are the ones its renderer writes", () => {
 
 test("the content route a Markdown picture is drawn from is the one the framework serves content under", () => {
     assert.ok(ContentRoute.endsWith("/"), "the route is matched a whole segment at a time");
-    assertWritten(contentEndpoint, "WebContentEndpoint.cs", ContentRoute.slice(0, -1));
+
+    if (contentEndpoint !== null)
+        assertWritten(contentEndpoint, "WebContentEndpoint.cs", ContentRoute.slice(0, -1));
 });
 
 
 test("the format bar's buttons wear the framework's glyphs", () => {
-    for (const glyph of Object.values(names.CoreGlyphs))
-        assertWritten(glyphs, "UIGlyphs.cs", glyph);
+    if (glyphs !== null) {
+        for (const glyph of Object.values(names.CoreGlyphs))
+            assertWritten(glyphs, "UIGlyphs.cs", glyph);
+    }
 });

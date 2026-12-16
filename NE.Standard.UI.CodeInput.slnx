@@ -12,6 +12,10 @@
     <Project Path="examples/DemoApp.CodeInput.Web/DemoApp.CodeInput.Web.csproj" />
   </Folder>
 
+  <Folder Name="/tests/">
+    <Project Path="tests/NE.Test.Standard.UI.CodeInput/NE.Test.Standard.UI.CodeInput.csproj" />
+  </Folder>
+
   <Folder Name="/solution/">
     <File Path=".editorconfig" />
     <File Path=".oxlintrc.json" />

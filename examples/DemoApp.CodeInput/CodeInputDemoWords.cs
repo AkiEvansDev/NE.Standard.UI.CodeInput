@@ -53,6 +53,19 @@ internal static class CodeInputDemoWords
         ["code-demo.markdown.line-breaks.help"] = "Draws a single line break as one, as a chat does, rather than as a space.",
         ["code-demo.markdown.no-picture"] = "Only a PNG, JPEG, GIF or WebP picture can be added.",
 
+        ["code-demo.snippets.title"] = "Form fields & snippets",
+        ["code-demo.snippets.description"] = "Compact CodeInput fields embedded inside configuration forms with server payload validation, alongside read-only copyable CLI and Dark-theme code blocks.",
+        ["code-demo.snippets.webhook"] = "Webhook JSON payload",
+        ["code-demo.snippets.webhook.required"] = "A JSON template is required.",
+        ["code-demo.snippets.env"] = "Environment variables (.env)",
+        ["code-demo.snippets.validate"] = "Validate & save payload",
+        ["code-demo.snippets.reset"] = "Restore defaults",
+        ["code-demo.snippets.status.ready"] = "Edit the JSON template and validate it on the server, or press Ctrl+Space for completions.",
+        ["code-demo.snippets.status.valid"] = "Valid JSON object with {keys} top-level keys saved.",
+        ["code-demo.snippets.status.invalid"] = "Invalid JSON: {reason}",
+        ["code-demo.snippets.install"] = "Read-only CLI install command",
+        ["code-demo.snippets.dark"] = "Dark-theme C# service registration",
+
         ["code-demo.code"] = "Code",
         ["code-demo.copy"] = "Copy"
     };
@@ -95,6 +108,19 @@ internal static class CodeInputDemoWords
         ["code-demo.markdown.line-breaks"] = "保留换行",
         ["code-demo.markdown.line-breaks.help"] = "像聊天那样把单个换行显示为换行，而不是空格。",
         ["code-demo.markdown.no-picture"] = "只能添加 PNG、JPEG、GIF 或 WebP 图片。",
+
+        ["code-demo.snippets.title"] = "表单字段与代码段",
+        ["code-demo.snippets.description"] = "嵌入在配置表单中的紧凑型 CodeInput 字段（带服务端负载校验），以及只读可复制的 CLI 与深色主题代码块。",
+        ["code-demo.snippets.webhook"] = "Webhook JSON 负载",
+        ["code-demo.snippets.webhook.required"] = "必须填写 JSON 模板。",
+        ["code-demo.snippets.env"] = "环境变量 (.env)",
+        ["code-demo.snippets.validate"] = "校验并保存负载",
+        ["code-demo.snippets.reset"] = "恢复默认",
+        ["code-demo.snippets.status.ready"] = "编辑 JSON 模板并在服务端校验，或按 Ctrl+Space 打开补全。",
+        ["code-demo.snippets.status.valid"] = "包含 {keys} 个顶层键的有效 JSON 对象已保存。",
+        ["code-demo.snippets.status.invalid"] = "JSON 无效：{reason}",
+        ["code-demo.snippets.install"] = "只读 CLI 安装命令",
+        ["code-demo.snippets.dark"] = "深色主题 C# 服务注册",
 
         ["code-demo.code"] = "代码",
         ["code-demo.copy"] = "复制"

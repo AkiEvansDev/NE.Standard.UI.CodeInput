@@ -14,6 +14,7 @@ public abstract class CodeInputDemoView : UIViewBase
 {
     public const string EditorRoute = "/";
     public const string MarkdownRoute = "/markdown";
+    public const string SnippetsRoute = "/snippets";
 
     /// <summary>The two glyphs the theme switcher wears, which the host registers with the pack.</summary>
     public const string LightIcon = MaterialIcons.LightMode;
@@ -29,7 +30,8 @@ public abstract class CodeInputDemoView : UIViewBase
     private static readonly (string Route, string Title, string Icon)[] Pages =
     [
         (EditorRoute, "code-demo.editor.title", MaterialIcons.Code),
-        (MarkdownRoute, "code-demo.markdown.title", MaterialIcons.Markdown)
+        (MarkdownRoute, "code-demo.markdown.title", MaterialIcons.Markdown),
+        (SnippetsRoute, "code-demo.snippets.title", MaterialIcons.Code)
     ];
 
     /// <summary>The pages' glyphs, which the host registers with the pack.</summary>
@@ -183,6 +185,7 @@ public abstract class CodeInputDemoView : UIViewBase
     /// <summary>One source in the framework's code field, read-only, with its own integrated title and copy button.</summary>
     private static CodeInputComponent CreateCodePane(string source, int rows)
         => new CodeInputComponent()
+            .SetAppearance(UIInputAppearance.Ghost)
             .SetIcon(MaterialIcons.Outlined(CodeIcon))
             .SetTitle("code-demo.code")
             .SetLanguage(UICodeLanguages.CSharp)

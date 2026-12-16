@@ -116,7 +116,7 @@ new CodeInputComponent()
 
 A command that replaces the text on purpose — another file opened, a sample reset — returns
 `DiscardFormEffect("editor")`, and the unsaved edit gives way to the server's value. A large text needs nothing of its
-own: the framework sends a value over 8 KB beside the connection.
+own: the framework stages large values beside the connection automatically (over 8 KB from the client and over 64 KB from the server).
 
 ## Formatting Markdown
 

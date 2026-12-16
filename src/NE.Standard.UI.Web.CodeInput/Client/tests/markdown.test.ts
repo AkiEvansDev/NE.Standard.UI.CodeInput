@@ -1,6 +1,7 @@
 // The Markdown the display renders: each block and inline rule on a short document, and what a document cannot smuggle onto the page.
 
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -15,8 +16,10 @@ import { NoMarkdownStyles, NoPictureSources, renderMarkdown } from "../src/markd
 const names = { sourceLine: "data-ui-source-line", readOnlyClass: "ui-readonly", checkboxClass: "ui-checkbox", checkboxInputClass: "ui-checkbox__input", checkboxBoxClass: "ui-checkbox__box", smallInputClass: "ui-input--small" } as const;
 
 // The framework's one address rule, as the plugin surface hands it over.
-const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
-const urls = await import(pathToFileURL(resolve(repository, "src/Platforms/Web/NE.Standard.UI.Web/Client/src/rendering/url-safety.ts")).href) as MarkdownUrls;
+const here = dirname(fileURLToPath(import.meta.url));
+const monorepoClient = resolve(here, "../../../../../../src/Platforms/Web/NE.Standard.UI.Web/Client/src");
+const client = existsSync(monorepoClient) ? monorepoClient : resolve(here, "../../../../tests/framework-client");
+const urls = await import(pathToFileURL(resolve(client, "rendering/url-safety.ts")).href) as MarkdownUrls;
 
 /** A page at app.test whose display takes pictures from anywhere on its own site, so the framework's rule is what judges them. */
 const WholeSite: MarkdownPictureSources = { base: "https://app.test/notes/page", sources: ["/"] };

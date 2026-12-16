@@ -78,6 +78,12 @@
         .ui-responsive-property(border-radius, --ui-border-radius, var(--ui-radius-card));
     }
 
+    // Popups belonging to a Filled code editor — find/replace, status-bar pickers, completions, format bar, heading menu, and carried
+    // tooltips — wear the editor's own Filled ground rather than dropping back to the page or card beneath it.
+    .ui-code-input.ui-input--filled {
+        .ui-popup-tier(color-mix(in srgb, var(--ui-color-on-surface) var(--ui-field-ground-share, var(--ui-field-rest-share, 8%)), var(--ui-surface-fill, var(--ui-color-background))));
+    }
+
     // Card-like resting 1px border on Filled code editors, kept at zero specificity on the root so hover, focus and validation win.
     :where(.ui-code-input.ui-input--filled) > .ui-code-input__field {
         border-color: var(--ui-color-border);
@@ -177,7 +183,7 @@
     }
 
     // Given an explicit height, expanded into a modal dialog, or filling a full-height dialog's cell (UIDialogs.Fill), the box fills the root.
-    :is(.ui-code-input[style*="--ui-height"], .ui-code-input[data-ui-field-expanded], .ui-dialog__surface > .ui-container > .ui-container > .ui-code-input:not([style*="--ui-align-v: start"], [style*="--ui-align-v: center"], [style*="--ui-align-v: end"])) > .ui-code-input__field {
+    :is(.ui-code-input[data-ui-has-height], .ui-code-input[data-ui-field-expanded], .ui-dialog__surface > .ui-container > .ui-container > .ui-code-input:not([data-ui-align-v~="start"], [data-ui-align-v~="center"], [data-ui-align-v~="end"])) > .ui-code-input__field {
         flex: 1 1 0;
         height: auto;
     }
@@ -233,79 +239,37 @@
 
         .ui-code-input[data-ui-code-scroll-fade] .ui-code-input__scroller::before,
         .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-status]) .ui-code-input__scroller::after {
-            content: "";
+            .ui-scroll-fade-layer(--ui-code-y; 3);
             display: block;
-            position: sticky;
             left: 0;
-            z-index: 3;
             width: 100%;
             height: @ui-scroll-edge-ramp;
             max-height: 100%;
-            pointer-events: none;
-            opacity: 0;
-            animation-timing-function: linear;
-            animation-fill-mode: both;
-            animation-timeline: --ui-code-y;
         }
 
         .ui-code-input[data-ui-code-scroll-fade] .ui-code-input__scroller::before {
             top: 0;
             margin-bottom: -@ui-scroll-edge-ramp;
-            background: linear-gradient(to bottom, var(--ui-code-ground), transparent);
-            animation-name: ui-scroll-edge-start;
-            animation-range: 0px @ui-scroll-edge-ramp;
+            .ui-scroll-fade-edge(bottom; var(--ui-code-ground));
         }
 
         .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-status]) .ui-code-input__scroller::after {
             bottom: 0;
             margin-top: -@ui-scroll-edge-ramp;
-            background: linear-gradient(to top, var(--ui-code-ground), transparent);
-            animation-name: ui-scroll-edge-end;
-            animation-range: ~"calc(100% - @{ui-scroll-edge-ramp}) 100%";
+            .ui-scroll-fade-edge(top; var(--ui-code-ground));
         }
 
         .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__content {
             display: flex;
+            .ui-scroll-fade-x(--ui-code-x; var(--ui-code-ground); 2);
         }
 
         .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__highlight {
             flex: 1 0 auto;
         }
 
-        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__content::before,
-        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__content::after {
-            content: "";
-            flex: 0 0 auto;
-            align-self: stretch;
-            position: sticky;
-            z-index: 2;
-            width: @ui-scroll-edge-ramp;
-            max-width: 100%;
-            pointer-events: none;
-            opacity: 0;
-            animation-timing-function: linear;
-            animation-fill-mode: both;
-            animation-timeline: --ui-code-x;
-        }
-
-        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__content::before {
-            left: 0;
-            margin-right: -@ui-scroll-edge-ramp;
-            background: linear-gradient(to right, var(--ui-code-ground), transparent);
-            animation-name: ui-scroll-edge-start;
-            animation-range: 0px @ui-scroll-edge-ramp;
-        }
-
         .ui-code-input[data-ui-code-scroll-fade][data-ui-code-line-numbers]:not([data-ui-code-wrap]) .ui-code-input__content::before {
             left: var(--ui-code-gutter);
-        }
-
-        .ui-code-input[data-ui-code-scroll-fade]:not([data-ui-code-wrap]) .ui-code-input__content::after {
-            right: 0;
-            margin-left: -@ui-scroll-edge-ramp;
-            background: linear-gradient(to left, var(--ui-code-ground), transparent);
-            animation-name: ui-scroll-edge-end;
-            animation-range: ~"calc(100% - @{ui-scroll-edge-ramp}) 100%";
         }
     }
 }

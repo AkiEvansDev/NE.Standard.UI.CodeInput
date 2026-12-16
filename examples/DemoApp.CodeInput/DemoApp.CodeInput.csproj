@@ -22,10 +22,16 @@
     <ProjectReference Include="..\..\..\Icons\src\NE.Standard.UI.Icons.Material\NE.Standard.UI.Icons.Material.csproj" />
   </ItemGroup>
 
-  <!-- The monorepo's tests reach the controller, which the demo keeps internal; a mirror has no tests to name. -->
+  <!-- The slice's own tests travel with the demo in its mirror; the cross-slice suite lives in the monorepo alone. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>NE.Test.Standard.UI.CodeInput</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
   <ItemGroup Condition="'$(InMonorepo)' == 'true'">
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
-      <_Parameter1>NE.Test.Standard.UI.Examples</_Parameter1>
+      <_Parameter1>NE.Test.Standard.UI.Monorepo</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 

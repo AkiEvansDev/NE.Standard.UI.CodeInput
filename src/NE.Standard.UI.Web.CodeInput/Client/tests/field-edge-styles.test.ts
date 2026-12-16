@@ -31,6 +31,10 @@ function declaration(rules: string, selector: string, property: string): string 
 test("the field box clips its inner layers at its border while its active edge draws an outer halo", () => {
     assert.equal(declaration(css, ".ui-code-input__field", "overflow"), "hidden");
     assert.equal(declaration(css, ":where(.ui-code-input.ui-input--filled) > .ui-code-input__field", "border-color"), "var(--ui-color-border)");
+    assert.equal(
+        declaration(css, ".ui-code-input.ui-input--filled", "--ui-popup-ground"),
+        "color-mix(in srgb, var(--ui-color-on-surface) var(--ui-field-ground-share, var(--ui-field-rest-share, 8%)), var(--ui-surface-fill, var(--ui-color-background)))"
+    );
     assert.match(declaration(css, ".ui-code-input:not(.ui-input--underline) > .ui-code-input__field", "border-radius") ?? "", /var\(--ui-radius-card\)/);
     assert.equal(declaration(css, ".ui-code-input__scroller", "clip-path"), undefined);
     assert.equal(declaration(fieldEdge, ".probe", "border-color"), "var(--ui-mark-field)");

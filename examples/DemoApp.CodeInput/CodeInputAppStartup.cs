@@ -34,5 +34,6 @@ public sealed class CodeInputAppStartup : UIStartupBase
 
         _ = application.Route<EditorView, CodeInputController>(CodeInputDemoView.EditorRoute);
         _ = application.Route<MarkdownView, MarkdownController>(CodeInputDemoView.MarkdownRoute);
+        _ = application.Route<SnippetsView, SnippetsController>(CodeInputDemoView.SnippetsRoute);
     }
 }

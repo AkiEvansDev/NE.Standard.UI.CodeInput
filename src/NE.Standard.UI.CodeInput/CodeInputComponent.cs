@@ -66,7 +66,7 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
             [UICodeInputRegions.Encoding] = StatusPicker(UICodeInputStrings.Encoding, Options(UICodeEncodings.All)),
             [UICodeInputRegions.LineEnding] = LineEndingPicker(),
             [UICodeInputRegions.Language] = StatusPicker(UICodeInputStrings.Language, Options(UICodeLanguages.All)),
-            [UICodeInputRegions.Find] = SearchField(UICodeInputStrings.Find),
+            [UICodeInputRegions.Find] = SearchField(UICodeInputStrings.Find).SetSuffixIcon(UIGlyphs.Search),
             [UICodeInputRegions.Replace] = SearchField(UICodeInputStrings.Replace),
             [UICodeInputRegions.ToggleReplace] = SearchButton(UIGlyphs.ChevronRight, UICodeInputStrings.ToggleReplace),
             [UICodeInputRegions.Previous] = SearchButton(UIGlyphs.ChevronLeft, UICodeInputStrings.Previous),
