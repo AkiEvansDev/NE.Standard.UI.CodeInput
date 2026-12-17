@@ -1,6 +1,5 @@
 // Where the code field's text stands, read back from its compiled stylesheet: without line numbers it stands where every field's
-// does — the framework's `--ui-field-inset`, which its message and the note under it read — so a code field's text, its message and
-// its note line up with a text field's in each appearance and size.
+// does — the framework's `--ui-field-inset` — so a code field's text lines up with a text field's in each appearance and size.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

@@ -56,7 +56,7 @@
 }
 
     // Without numbers the text stands where every field's does (`--ui-field-inset`, less the box's border), so it lines up with
-    // the fields beside it and with its own message and note, which stand at that inset: a fixed step stood it 4px short of them.
+    // the fields beside it in each appearance and size.
     .ui-code-input:not([data-ui-code-line-numbers]) {
         --ui-code-gutter: ~"max(0px, var(--ui-field-inset, calc(@{ui-space-2} + var(--ui-border-width, 1px))) - var(--ui-border-width, 1px))";
     }
