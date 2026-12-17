@@ -68,3 +68,15 @@ test("scroll fade isolates the scroller, uses ground gradients without a mask, s
     assert.match(css, /\.ui-code-input\[data-ui-code-scroll-fade\]:not\(\[data-ui-code-wrap\]\) \.ui-code-input__content::after \{[\s\S]*?right: 0;[\s\S]*?background: linear-gradient\(to left, var\(--ui-code-ground\), transparent\);[\s\S]*?animation-name: ui-scroll-edge-end;/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*:is\(\.ui-code-input__scroller, \.ui-code-input__content, \.ui-code-input__completions, \.ui-code-input__heading-menu\)::before,\s*:is\(\.ui-code-input__scroller, \.ui-code-input__content, \.ui-code-input__completions, \.ui-code-input__heading-menu\)::after \{\s*animation-duration: auto !important;\s*\}\s*\}/);
 });
+
+test("the field box adds its top and bottom borders to its row height, and absolute probes/anchors pin to (0, 0) so static block placement never inflates scrollHeight", () => {
+    const height = declaration(css, ".ui-code-input__field", "height") ?? "";
+
+    assert.match(height, /\+\s*var\(--ui-field-top-edge,\s*var\(--ui-border-width,\s*1px\)\)\s*\+\s*var\(--ui-border-width,\s*1px\)\)$/);
+
+    for (const selector of [".ui-code-input__carets-probe", ".ui-code-input__completions-anchor", ".ui-code-input__format-anchor"]) {
+        assert.equal(declaration(css, selector, "position"), "absolute");
+        assert.equal(declaration(css, selector, "top"), "0");
+        assert.equal(declaration(css, selector, "left"), "0");
+    }
+});
