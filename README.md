@@ -46,7 +46,7 @@ new CodeInputComponent()
 | `Encoding` | What the application writes the text out as (`UICodeEncodings`); the field holds text, the picker offers the choice, the controller receives it. |
 | `LineEnding` | The line break the value is sent with (`UICodeLineEndings`): unset keeps whatever the value came with, which is what the bar shows; a choice converts the text immediately. |
 | `Rows` | The number of visible text rows the field starts at; `Height` or `Fill` overrides it. |
-| `Search` | Whether Ctrl+F and Ctrl+H open find and replace (on by default). |
+| `Search` | Whether Ctrl+F and Ctrl+H open find and replace (on by default; Find also works on read-only editors while keeping Replace disabled). |
 | `ShowSearchButton`, `SearchButtonVisibility` | Places a compact `16 × 16 px` find-panel toggle button on the caption line before the expand button on touch and hoverless devices (`SetShowSearchButton()`, `UICodeSearchButtonVisibility.Touch`), or on every device (`SetShowSearchButton(UICodeSearchButtonVisibility.Always)`); off by default (`Hidden`), requires `Search`. |
 | `MultiCaret` | Whether the field takes more than one caret — see *Several carets* (on by default). |
 | `Completions` | Whether Ctrl+Space and typing open a completion list — see *Completions* (on by default). |
@@ -57,6 +57,7 @@ new CodeInputComponent()
 | `MaxLength` | The longest text the field takes: the textarea's `maxlength`, and refused by the server past it. |
 | `DebounceMilliseconds` | Commit the value as the viewer types, this long after they pause; unset, on blur. |
 | `MaxFileSize`, `Accept` | The largest picture a paste or a drop takes, and its types — see *Pictures in Markdown*. |
+| `Copyable`, `CopyNotification` | Adds a built-in copy button on the caption row (`SetCopyable(copyable: true, showNotification: true)`, `ICopyableInputComponent`) that copies the current value with no round trip and shows the localized `"Copied."` toast by default. |
 | `Renamable`, `RenamedTitle` | Lets the viewer rename the editor's header caption in place (double-click, `F2`, `new RenameItemEffect(editor)`, or the pencil button in the right header action strip — both inline and inside the `SetExpandable` modal dialog, independent of `IsReadOnly`), writing the edited title back through `BindRenamedTitle` and optionally running `OnRename` (`.Editable(c => c.FileName)` binds `Title` and `RenamedTitle` together and turns `Renamable` on). |
 
 `Value`, `IsReadOnly`, `Placeholder`, `Appearance`, `TitlePlacement`, the header's title, icon, badge, inline title rename (`.Editable(...)`, `SetRenamable` + `BindRenamedTitle` + `OnRename`) and `SetHeaderAction`/`SetHeaderActions` (compact arbitrary buttons placed beside the rename trigger and separated by a vertical hairline from system `[Search]` / `[Expand]` controls — and promoted into the `SetExpandable` modal header as `[Rename] [HeaderAction] | [Search] [Close]` — supporting semantic colors such as `SetIconColor(UIThemeColor.Danger)` without lifting the title or pushing the field down), validation and

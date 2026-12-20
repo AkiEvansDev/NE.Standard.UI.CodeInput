@@ -126,13 +126,14 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         RenderInputAppearance(context, root);
         RenderEditorSettings(context, root);
         var expandable = ReadRenderValue<bool?>(context, IExpandableInputComponent.ExpandableProperty, false) == true;
+        Action<IHtmlElementBuilder>? copyButton = RenderCopyableInput(context);
         Action<IHtmlElementBuilder>? expandButton = RenderExpandableInput(context, root, BuildExpandedAttributes(context));
         Action<IHtmlElementBuilder>? searchToggle = BuildSearchToggleAction(context, expandable);
 
         var hasHeaderAction = HasRegion(context, RegionNames.HeaderAction);
         var hasRenameTrigger = HasInputRenameTrigger(context);
 
-        if (searchToggle is not null && expandButton is null)
+        if (searchToggle is not null && copyButton is null && expandButton is null)
         {
             if (!hasHeaderAction && !hasRenameTrigger)
                 _ = root.Attribute(SearchOnlyHeaderAttribute);
@@ -140,7 +141,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
                 _ = root.Attribute(SearchOnlyTrailingAttribute);
         }
 
-        Action<IHtmlElementBuilder>? trailingHeaderAction = CombineHeaderActions(searchToggle, expandButton);
+        Action<IHtmlElementBuilder>? trailingHeaderAction = CombineHeaderActions(searchToggle, CombineHeaderActions(copyButton, expandButton));
 
         void ConfigureHeader(IHtmlElementBuilder header)
         {
@@ -186,19 +187,6 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
             }, HeaderRenamedTitleOperations);
         }
     }
-
-    private static Action<IHtmlElementBuilder>? CombineHeaderActions(Action<IHtmlElementBuilder>? first, Action<IHtmlElementBuilder>? second)
-        => (first, second) switch
-        {
-            (null, null) => null,
-            (not null, null) => first,
-            (null, not null) => second,
-            (not null, not null) => action =>
-            {
-                first(action);
-                second(action);
-            }
-        };
 
     private Action<IHtmlElementBuilder>? BuildSearchToggleAction(WebRenderContext context, bool expandable)
     {

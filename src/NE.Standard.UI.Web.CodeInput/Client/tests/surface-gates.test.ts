@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { PluginEngineContext } from "ne-standard-ui";
 import { CodeEditorSurface } from "../src/code-editor-surface.ts";
-import { MarkdownSourceAttribute } from "../src/code-editor-dom.ts";
+import { ContentClass, CountAttribute, FindAttribute, HighlightClass, MarkdownSourceAttribute, ReplaceAttribute, ReplaceRowClass, RootClass, ScrollerClass, SearchAttribute, SearchPanelClass, TextClass } from "../src/code-editor-dom.ts";
 import { CodeInputEngine } from "../src/code-input-engine.ts";
 import { MarkdownDisplayEngine } from "../src/markdown-display-engine.ts";
 import { singleSelection } from "../src/selections.ts";
@@ -376,4 +376,279 @@ test("off-screen MarkdownDisplayEngine defers parsing and code highlighting unti
     assert.equal(sizeStopped, 1);
     engine.dispose();
     assert.equal(sizeStopped, 2);
+});
+
+test("CodeInputEngine inertObserver tracks ancestor disabled, loading and inert states, closes find/replace, and blocks rootKey chords while locked", () => {
+    class StubElement {
+        public hidden = false;
+        public value = "";
+        public readOnly = false;
+        public selectionStart = 0;
+        public selectionEnd = 0;
+        public childElementCount = 0;
+        public innerHTML = "";
+        public children: StubElement[] = [];
+        public parent: StubElement | null = null;
+        public readonly attrs = new Map<string, string>();
+        public readonly classes = new Set<string>();
+        public readonly listeners = new Map<string, EventListener[]>();
+        public readonly style = { getPropertyValue: () => "", setProperty: () => undefined };
+
+        public constructor(classes: readonly string[] = [], attrs: Readonly<Record<string, string>> = {}) {
+            for (const c of classes)
+                this.classes.add(c);
+            for (const [k, v] of Object.entries(attrs))
+                this.attrs.set(k, v);
+        }
+
+        public readonly classList = {
+            contains: (name: string) => this.classes.has(name),
+            add: (name: string) => void this.classes.add(name),
+            remove: (name: string) => void this.classes.delete(name),
+            toggle: (name: string, force?: boolean) => {
+                const on = force ?? !this.classes.has(name);
+                if (on) this.classes.add(name);
+                else this.classes.delete(name);
+                return on;
+            }
+        };
+
+        public get isConnected(): boolean {
+            return true;
+        }
+
+        public append(...items: StubElement[]): this {
+            for (const item of items) {
+                item.parent = this;
+                this.children.push(item);
+            }
+            return this;
+        }
+
+        public contains(other: unknown): boolean {
+            for (let cur = other instanceof StubElement ? other : null; cur !== null; cur = cur.parent) {
+                if (cur === this)
+                    return true;
+            }
+            return false;
+        }
+
+        public hasAttribute(name: string): boolean {
+            return this.attrs.has(name);
+        }
+
+        public getAttribute(name: string): string | null {
+            return this.attrs.get(name) ?? null;
+        }
+
+        public setAttribute(name: string, val: string): void {
+            this.attrs.set(name, val);
+        }
+
+        public toggleAttribute(name: string, force?: boolean): boolean {
+            const on = force ?? !this.attrs.has(name);
+            if (on) this.attrs.set(name, "");
+            else this.attrs.delete(name);
+            return on;
+        }
+
+        public matches(selector: string): boolean {
+            return selector === ".ui-code-input" && this.classes.has("ui-code-input");
+        }
+
+        public closest(selector: string): StubElement | null {
+            if (selector === ".ui-disabled, .ui-loading, [inert]" && (this.classes.has("ui-disabled") || this.classes.has("ui-loading") || this.attrs.has("inert")))
+                return this;
+
+            return this.parent?.closest(selector) ?? null;
+        }
+
+        public checkVisibility(): boolean {
+            return true;
+        }
+
+        public appendChild(node: StubElement): StubElement {
+            node.parent = this;
+            this.children.push(node);
+            return node;
+        }
+
+        public insertBefore(node: StubElement, before: StubElement | null): StubElement {
+            node.parent = this;
+            const index = before === null ? -1 : this.children.indexOf(before);
+            if (index >= 0) this.children.splice(index, 0, node);
+            else this.children.push(node);
+            return node;
+        }
+
+        public removeAttribute(name: string): void {
+            this.attrs.delete(name);
+        }
+
+        public removeEventListener(): void {}
+
+        public replaceChildren(...nodes: StubElement[]): void {
+            this.children = [...nodes];
+            for (const n of nodes)
+                n.parent = this;
+        }
+
+        public focus(): void {
+            (document as unknown as { activeElement: unknown }).activeElement = this;
+        }
+
+        public select(): void {}
+
+        public setRangeText(rep: string, start: number, end: number): void {
+            this.value = this.value.slice(0, start) + rep + this.value.slice(end);
+        }
+
+        public addEventListener(type: string, fn: EventListener): void {
+            const list = this.listeners.get(type) ?? [];
+            list.push(fn);
+            this.listeners.set(type, list);
+        }
+
+        public dispatchEvent(event: Event): boolean {
+            for (const fn of this.listeners.get(event.type) ?? [])
+                fn(event);
+            return true;
+        }
+
+        public querySelector(selector: string): StubElement | null {
+            return this.querySelectorAll(selector)[0] ?? null;
+        }
+
+        public querySelectorAll(selector: string): StubElement[] {
+            const out: StubElement[] = [];
+            const visit = (node: StubElement): void => {
+                for (const child of node.children) {
+                    if (
+                        (selector === `.${RootClass}` && child.classes.has(RootClass))
+                        || (selector === `textarea.${TextClass}` && child.classes.has(TextClass))
+                        || (selector === `.${ScrollerClass}` && child.classes.has(ScrollerClass))
+                        || (selector === `.${ContentClass}` && child.classes.has(ContentClass))
+                        || (selector === `.${HighlightClass}` && child.classes.has(HighlightClass))
+                        || (selector === `.${SearchPanelClass}` && child.classes.has(SearchPanelClass))
+                        || (selector === `[${FindAttribute}] input` && child.attrs.has("data-find-input"))
+                        || (selector === `[${ReplaceAttribute}] input` && child.attrs.has("data-replace-input"))
+                        || (selector === `.${ReplaceRowClass}` && child.classes.has(ReplaceRowClass))
+                        || (selector === `[${CountAttribute}]` && child.attrs.has(CountAttribute))
+                    ) {
+                        out.push(child);
+                    }
+                    visit(child);
+                }
+            };
+            visit(this);
+            return out;
+        }
+    }
+
+    const prevElement = (globalThis as { Element?: unknown }).Element;
+    const doc = document as unknown as { createElement: () => unknown };
+    const prevCreate = doc.createElement;
+    (globalThis as { Element?: unknown }).Element = StubElement;
+    doc.createElement = () => new StubElement();
+
+    try {
+        const textarea = new StubElement([TextClass]);
+        textarea.value = "alpha beta";
+        const highlight = new StubElement([HighlightClass]);
+        const content = new StubElement([ContentClass]).append(highlight, textarea);
+        const scroller = new StubElement([ScrollerClass]).append(content);
+        const findInput = new StubElement([], { "data-find-input": "" });
+        const replaceInput = new StubElement([], { "data-replace-input": "" });
+        const replaceRow = new StubElement([ReplaceRowClass]).append(replaceInput);
+        const count = new StubElement([], { [CountAttribute]: "" });
+        const searchPanel = new StubElement([SearchPanelClass]).append(findInput, replaceRow, count);
+        searchPanel.hidden = true;
+
+        const editorRoot = new StubElement([RootClass], { [SearchAttribute]: "" }).append(searchPanel, scroller);
+        const ancestor = new StubElement(["ui-card"]).append(editorRoot);
+        const sibling = new StubElement(["ui-card"]);
+        const page = new StubElement().append(ancestor, sibling);
+
+        type InertObserverInit = { readonly attributeFilter?: readonly string[]; readonly relevant?: (m: MutationRecord) => boolean };
+        const captured: { init: InertObserverInit | null; callback: ((roots: Iterable<HTMLElement>) => void) | null } = { init: null, callback: null };
+
+        const context = {
+            root: page,
+            names: { readOnlyClass: "ui-readonly", buttonClass: "ui-button", invalidAttribute: "data-ui-invalid" },
+            urls: {},
+            states: {
+                isInert: (el: StubElement) => el.closest(".ui-disabled, .ui-loading, [inert]") !== null,
+                isReadOnly: () => false,
+                setDisabled: () => undefined
+            },
+            validation: { setInvalid: () => undefined },
+            shortcuts: {
+                isComposing: () => false,
+                isPlainKey: () => true,
+                matches: (e: { ctrlKey?: boolean; key?: string }, chord: string) =>
+                    (chord === "Ctrl+F" && e.ctrlKey === true && e.key === "f")
+                    || (chord === "Ctrl+S" && e.ctrlKey === true && e.key === "s")
+            },
+            strings: { text: (k: string) => k, format: (k: string) => k, write: () => undefined, resolveText: () => "", resolve: () => "", onChange: () => () => undefined },
+            propertyPatchEngine: { addValueChangeHandler: () => () => undefined },
+            observeSize: () => () => undefined,
+            observeComponents: (_r: unknown, _sel: string, init: InertObserverInit, cb: (roots: Iterable<HTMLElement>) => void) => {
+                if (init.attributeFilter?.includes("inert") === true) {
+                    captured.init = init;
+                    captured.callback = cb;
+                }
+                return { disconnect: () => undefined };
+            }
+        } as unknown as PluginEngineContext;
+
+        const engine = new CodeInputEngine(context);
+        assert.ok(captured.init !== null && captured.callback !== null);
+
+        // Open Find via Ctrl+F while active.
+        editorRoot.dispatchEvent(Object.assign(new Event("keydown"), { ctrlKey: true, key: "f", defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }));
+        assert.equal(searchPanel.hidden, false);
+
+        // Unrelated sibling mutation is filtered out by `relevant`; ancestor `.ui-loading` mutation matches and closes Find.
+        assert.equal(captured.init.relevant!({ target: sibling } as unknown as MutationRecord), false);
+        assert.equal(captured.init.relevant!({ target: highlight } as unknown as MutationRecord), false);
+        assert.equal(captured.init.relevant!({ target: ancestor } as unknown as MutationRecord), true);
+
+        ancestor.classList.add("ui-loading");
+        captured.callback([editorRoot as unknown as HTMLElement]);
+        assert.equal(searchPanel.hidden, true);
+
+        // While locked by ancestor `.ui-loading`, Ctrl+F and Ctrl+S on `rootKey` are refused.
+        let saves = 0;
+        textarea.addEventListener("save", () => {
+            saves++;
+        });
+        editorRoot.dispatchEvent(Object.assign(new Event("keydown"), { ctrlKey: true, key: "f", defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }));
+        editorRoot.dispatchEvent(Object.assign(new Event("keydown"), { ctrlKey: true, key: "s", defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }));
+        assert.equal(searchPanel.hidden, true);
+        assert.equal(saves, 0);
+
+        // Once ancestor `.ui-loading` clears, a read-only editor (`textarea.readOnly = true`) still opens Find on `Ctrl+F`
+        // and keeps Find open across non-inert ancestor class changes while refusing `Ctrl+S`.
+        ancestor.classList.remove("ui-loading");
+        textarea.readOnly = true;
+        editorRoot.dispatchEvent(Object.assign(new Event("keydown"), { ctrlKey: true, key: "f", defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }));
+        assert.equal(searchPanel.hidden, false);
+
+        ancestor.classList.add("some-layout-marker");
+        captured.callback([editorRoot as unknown as HTMLElement]);
+        assert.equal(searchPanel.hidden, false);
+
+        editorRoot.dispatchEvent(Object.assign(new Event("keydown"), { ctrlKey: true, key: "s", defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }));
+        assert.equal(saves, 0);
+
+        ancestor.setAttribute("inert", "");
+        captured.callback([editorRoot as unknown as HTMLElement]);
+        assert.equal(searchPanel.hidden, true);
+
+        engine.dispose();
+    }
+    finally {
+        doc.createElement = prevCreate;
+        (globalThis as { Element?: unknown }).Element = prevElement;
+    }
 });

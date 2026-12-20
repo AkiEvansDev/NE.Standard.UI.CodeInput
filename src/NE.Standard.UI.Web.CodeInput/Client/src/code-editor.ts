@@ -46,7 +46,7 @@ type EditorParts = {
 };
 
 export class CodeEditor {
-    private readonly root: HTMLElement;
+    public readonly root: HTMLElement;
     private readonly surface: CodeEditorSurface;
     private readonly carets: CodeEditorCarets;
     private readonly editing: CodeEditorEditing;
@@ -196,7 +196,7 @@ export class CodeEditor {
             button?.addEventListener("change", () => findReplace.search(false, true));
 
         search.searchToggle?.addEventListener("click", () => {
-            if (!this.searchEnabled)
+            if (!this.searchEnabled || this.surface.isFieldInert)
                 return;
 
             if (findReplace.isOpen)
@@ -302,14 +302,16 @@ export class CodeEditor {
         this.settingsChanged();
     }
 
-    /** The root's disabled or loading mark moved: an inert field closes any open list or format bar of its own. */
+    /** The root's or an ancestor's disabled, loading or inert mark moved: an inert field closes any open panel, list or format bar of its own. */
     public inertChanged(): void {
-        if (!this.surface.isLocked)
+        if (!this.surface.isFieldInert)
             return;
 
         this.completions.close();
         this.formatBar.close();
-        this.findReplace?.replaceHidden();
+
+        if (this.findReplace?.isOpen === true)
+            this.findReplace.close(this.findReplace.holdsFocus);
     }
 
     /** The language or a switch may have been patched; anything else the observer reports is this editor's own writing. */
@@ -387,7 +389,7 @@ export class CodeEditor {
     }
 
     private rootKey(domEvent: KeyboardEvent): void {
-        if (domEvent.defaultPrevented || this.shortcuts.isComposing(domEvent))
+        if (domEvent.defaultPrevented || this.shortcuts.isComposing(domEvent) || this.surface.isFieldInert)
             return;
 
         const findReplace = this.findReplace;

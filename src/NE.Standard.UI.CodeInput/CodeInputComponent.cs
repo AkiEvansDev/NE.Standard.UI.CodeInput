@@ -27,6 +27,7 @@ namespace NE.Standard.UI.CodeInput;
 /// </remarks>
 [UIComponentPropertyBlock(typeof(IBorderedComponent))]
 [UIComponentPropertyBlock(typeof(IFieldInputComponent))]
+[UIComponentPropertyBlock(typeof(ICopyableInputComponent))]
 [UIComponentPropertyBlock(typeof(IExpandableInputComponent))]
 [UIComponentPropertyBlock(typeof(IPlaceholderInputComponent))]
 [UIComponentPropertyBlock(typeof(IDebounceInputComponent))]
@@ -36,7 +37,7 @@ namespace NE.Standard.UI.CodeInput;
 [UIComponentPropertyBlock(typeof(IRenamableComponent))]
 [UIComponentPropertyDefault(nameof(IFieldInputComponent.Appearance), nameof(DefaultAppearance))]
 [UIComponentPropertyDefault(nameof(IFieldInputComponent.TitlePlacement), nameof(DefaultTitlePlacement))]
-public abstract partial class CodeInputComponent<T> : InputComponentBase<T, string?>, IBorderedComponent, IFieldInputComponent, IExpandableInputComponent, IPlaceholderInputComponent, IDebounceInputComponent, IFileAcceptComponent, ITextLengthComponent, IRenamableItemsComponent, IRenamableComponent, IFormSubmittingComponent, ICaretFieldComponent, IClientWriteCheckComponent
+public abstract partial class CodeInputComponent<T> : InputComponentBase<T, string?>, IBorderedComponent, IFieldInputComponent, ICopyableInputComponent, IExpandableInputComponent, IPlaceholderInputComponent, IDebounceInputComponent, IFileAcceptComponent, ITextLengthComponent, IRenamableItemsComponent, IRenamableComponent, IFormSubmittingComponent, ICaretFieldComponent, IClientWriteCheckComponent
     where T : CodeInputComponent<T>, IUIComponentDefinition
 {
     private const UIInputAppearance DefaultAppearance = UIInputAppearance.Filled;

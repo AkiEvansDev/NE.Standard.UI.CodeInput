@@ -74,6 +74,11 @@ export class CodeEditorSurface {
         return this.textarea.readOnly || this.isInert(this.textarea);
     }
 
+    /** Whether the field or an ancestor holding it is disabled, loading, or inert (excluding read-only, which still permits Find). */
+    public get isFieldInert(): boolean {
+        return this.isInert(this.textarea);
+    }
+
     /** The field's `maxlength` attribute when set to a non-negative integer; null otherwise. */
     private get maxLength(): number | null {
         const raw = this.textarea.getAttribute("maxlength");

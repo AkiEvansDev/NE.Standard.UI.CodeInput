@@ -36,7 +36,29 @@ test("an integrated inside header band drops the editor's top padding in lockste
 
     assert.match(insideHeader, /--ui-code-header-height: 2\.25rem;/);
     assert.match(insideHeader, /--ui-code-padding-top: 0px;/);
-    assert.match(rule(".ui-code-input__field"), /var\(--ui-code-padding-top, 0\.5rem\) \+ 0\.5rem/);
-    assert.match(rule(".ui-code-input__highlight"), /padding: var\(--ui-code-padding-top, 0\.5rem\) 0 0\.5rem;/);
-    assert.match(rule(".ui-code-input__text"), /padding: var\(--ui-code-padding-top, 0\.5rem\) calc\(0\.5rem \+ 1ch\) 0\.5rem var\(--ui-code-gutter\);/);
+    assert.match(rule(".ui-code-input__field"), /var\(--ui-code-padding-top, 0\.5rem\) \+ var\(--ui-code-padding-bottom, 0\.5rem\)/);
+    assert.match(rule(".ui-code-input__highlight"), /padding: var\(--ui-code-padding-top, 0\.5rem\) 0 var\(--ui-code-padding-bottom, 0\.5rem\);/);
+    assert.match(rule(".ui-code-input__text"), /padding: var\(--ui-code-padding-top, 0\.5rem\) max\(calc\(0\.5rem \+ 1ch\), var\(--ui-code-scroll-room-y, 0px\)\) var\(--ui-code-padding-bottom, 0\.5rem\) var\(--ui-code-gutter\);/);
+});
+
+test("overlay scrollbars reserve trailing and non-wrapping bottom room in lockstep across field height, code layers, floating actions, and search", () => {
+    assert.match(rule("html[data-ui-overlay-scrollbars] .ui-code-input"), /--ui-code-scroll-room-y: var\(--ui-scrollbar-room\);/);
+    assert.match(rule("html[data-ui-overlay-scrollbars] .ui-code-input:not([data-ui-code-wrap])"), /--ui-code-padding-bottom: max\(0\.5rem, var\(--ui-scrollbar-room\)\);/);
+    assert.match(rule(".ui-code-input__code"), /padding-right: max\(calc\(0\.5rem \+ 1ch\), var\(--ui-code-scroll-room-y, 0px\)\);/);
+    assert.match(rule(".ui-code-input.ui-input--title-inside:not([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) > .ui-code-input__field > .ui-input__header-row"), /right: max\(0\.375rem, var\(--ui-code-scroll-room-y, 0px\)\);/);
+    assert.match(css, /\.ui-code-input__search \{[\s\S]*?right: max\(0\.375rem, var\(--ui-code-scroll-room-y, 0px\)\);/);
+});
+
+test("an inside header band stays single-line at 2.25rem without wrapping and truncates long titles with an ellipsis", () => {
+    const band = rule(".ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) > .ui-code-input__field > :is(.ui-input__header, .ui-input__header-row)");
+    const title = rule(".ui-code-input.ui-input--title-inside > .ui-code-input__field > .ui-input__header > .ui-text__body > .ui-text__header > .ui-text__title,\n.ui-code-input.ui-input--title-inside > .ui-code-input__field > .ui-input__header-row > .ui-input__header > .ui-text__body > .ui-text__header > .ui-text__title");
+    const actions = rule(".ui-code-input__field > .ui-input__header-row > .ui-input__header-action,\n.ui-code-input__field > .ui-input__header-row > .ui-input__header-action > .ui-stack-panel.ui-orientation--horizontal");
+
+    assert.match(band, /height: 2\.25rem;/);
+    assert.match(band, /flex-wrap: nowrap;/);
+    assert.doesNotMatch(band, /height: auto;/);
+    assert.match(title, /overflow: hidden;/);
+    assert.match(title, /text-overflow: ellipsis;/);
+    assert.match(title, /white-space: nowrap;/);
+    assert.match(actions, /flex-wrap: nowrap;/);
 });

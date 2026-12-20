@@ -107,7 +107,7 @@ internal sealed class EditorView : CodeInputDemoView, IUIViewDefinition
                         .SetSize(UISize.Small)
                         .SetIcon(MaterialIcons.Outlined(CopyIcon))
                         .SetTooltip("code-demo.copy")
-                        .InteractOn(EventNames.Click, CopyToClipboardEffect.ValueOf(SnippetEditorId)),
+                        .InteractOn(EventNames.Click, CopyToClipboardEffect.ValueOf(SnippetEditorId).WithNotification()),
                     new ButtonComponent()
                         .SetVariant(UIButtonVariant.Ghost)
                         .SetSize(UISize.Small)

@@ -53,10 +53,15 @@ export class CodeInputEngine {
                 this.editors.get(root)?.readOnlyChanged();
         });
 
-        // Disabled or loading, a field takes no edits and closes any open popup bar or list of its own.
-        const inertObserver = context.observeComponents(context.root, RootSelector, { attributeFilter: ["aria-disabled", "aria-busy"] }, roots => {
-            for (const root of roots)
-                this.editors.get(root)?.inertChanged();
+        // Disabled, loading or inert — on the field itself or an ancestor holding it — a field takes no edits and closes any open panel, popup bar or list of its own.
+        const inertObserver = context.observeComponents(context.root, RootSelector, {
+            attributeFilter: ["aria-disabled", "aria-busy", "class", "inert"],
+            relevant: mutation => mutation.target instanceof Element && (mutation.target.matches(RootSelector) || this.holdsLive(mutation.target))
+        }, () => {
+            for (const editor of this.live) {
+                if (editor.connected)
+                    editor.inertChanged();
+            }
         });
 
         // The status bar lists what the server declared; a tokenizer registered after a field was drawn still redraws its text, and
@@ -140,6 +145,18 @@ export class CodeInputEngine {
                 editor.dispose();
             }
         }
+    }
+
+    private holdsLive(element: Element): boolean {
+        if (typeof element.contains !== "function")
+            return false;
+
+        for (const editor of this.live) {
+            if (element.contains(editor.root))
+                return true;
+        }
+
+        return false;
     }
 
     private ensureAttached(component: Element): CodeEditor | undefined {
