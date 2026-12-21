@@ -179,7 +179,11 @@
                 font-size: var(--ui-text-caption-font-size);
             }
 
-            &[data-ui-text-icon]:not([data-ui-text-title]) .ui-text__icon:not(.ui-icon-size--small, .ui-icon-size--medium, .ui-icon-size--large),
+            &:is([data-ui-text-icon]:not([data-ui-text-title], [data-ui-text-description]), .ui-theme-switcher) {
+                .ui-responsive-floor(min-width, --ui-min-width, @ui-button-height-sm, --ui-width);
+            }
+
+            &[data-ui-text-icon]:not([data-ui-text-title], [data-ui-text-description]) .ui-text__icon:not(.ui-icon-size--small, .ui-icon-size--medium, .ui-icon-size--large),
             &.ui-theme-switcher .ui-theme-switcher__icon:not(.ui-icon-size--small, .ui-icon-size--medium, .ui-icon-size--large) {
                 font-size: @ui-glyph-md;
             }
@@ -367,6 +371,11 @@
     [data-ui-code-wrap] .ui-code-input__text {
         white-space: pre-wrap;
         overflow-wrap: anywhere;
+    }
+
+    // While initial syntax highlighting is deferred across an ancestor height transition, paint the textarea's own text at the exact highlight coordinates.
+    .ui-code-input--deferred .ui-code-input__text {
+        color: var(--ui-color-on-surface);
     }
 
     .ui-code-input__text::placeholder {

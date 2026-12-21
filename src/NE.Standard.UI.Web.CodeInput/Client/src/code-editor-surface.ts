@@ -10,7 +10,8 @@ import type { Edit, SelectionSet } from "./selections.ts";
 import { applyEdits, mapPosition, singleSelection } from "./selections.ts";
 import type { TokenKind } from "./tokenizer.ts";
 import type { Strings } from "./code-editor-dom.ts";
-import { GutterDigitsVariable, LineClass, PositionWord, SaveEvent, StylesAttribute, TabSizeVariable } from "./code-editor-dom.ts";
+import { DeferredClass, GutterDigitsVariable, LineClass, PositionWord, SaveEvent, StylesAttribute, TabSizeVariable } from "./code-editor-dom.ts";
+import { awaitAncestorHeightTransition } from "./height-transition.ts";
 import { readTabSize } from "./indent.ts";
 import { languages } from "./languages/index.ts";
 import { markdownTokenizer } from "./languages/markdown.ts";
@@ -53,6 +54,7 @@ export class CodeEditorSurface {
     private pendingBefore: SelectionSet | null = null;
     private deferredRender = false;
     private deferredReset = false;
+    private awaitingHeightTransition = false;
 
     public constructor(parts: SurfaceParts, strings: Strings, getLanguage: () => string, selections: SelectionAccess, notifyTextChanged: (fromServer: boolean) => void, isInert: (element: Element) => boolean = () => false) {
         this.root = parts.root;
@@ -102,11 +104,14 @@ export class CodeEditorSurface {
         if (!this.isLaidOut()) {
             this.deferredRender = true;
             this.deferredReset = true;
+            this.highlight.replaceChildren();
+            this.syncDeferredClass();
             return;
         }
 
         this.deferredRender = false;
         this.deferredReset = false;
+        this.syncDeferredClass();
         this.highlight.replaceChildren();
         this.applyChanges(this.highlighter.update(this.textarea.value));
         this.updateGutter();
@@ -116,6 +121,22 @@ export class CodeEditorSurface {
     public flushDeferredRender(): void {
         if (!this.deferredRender || !this.isLaidOut())
             return;
+
+        const settling = awaitAncestorHeightTransition(this.root);
+
+        if (settling !== null) {
+            if (!this.awaitingHeightTransition) {
+                this.awaitingHeightTransition = true;
+                void settling.then(() => {
+                    this.awaitingHeightTransition = false;
+
+                    if (this.root.isConnected !== false)
+                        this.flushDeferredRender();
+                });
+            }
+
+            return;
+        }
 
         this.ensureRendered();
     }
@@ -137,6 +158,7 @@ export class CodeEditorSurface {
         const reset = this.deferredReset;
         this.deferredRender = false;
         this.deferredReset = false;
+        this.syncDeferredClass();
 
         if (reset)
             this.highlight.replaceChildren();
@@ -148,20 +170,30 @@ export class CodeEditorSurface {
     private redraw(): void {
         if (!this.isLaidOut()) {
             this.deferredRender = true;
+            this.syncDeferredClass();
             return;
         }
 
         if (this.deferredReset) {
             this.deferredRender = false;
             this.deferredReset = false;
+            this.syncDeferredClass();
             this.highlight.replaceChildren();
         }
         else {
             this.deferredRender = false;
+            this.syncDeferredClass();
         }
 
         this.applyChanges(this.highlighter.update(this.textarea.value));
         this.updateGutter();
+    }
+
+    private syncDeferredClass(): void {
+        if (this.deferredRender && this.highlight.childElementCount === 0)
+            this.root.classList?.add?.(DeferredClass);
+        else
+            this.root.classList?.remove?.(DeferredClass);
     }
 
     /**

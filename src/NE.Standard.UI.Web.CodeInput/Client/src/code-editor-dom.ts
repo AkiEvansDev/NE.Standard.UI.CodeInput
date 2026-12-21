@@ -112,6 +112,7 @@ export const CaretLayerClass = "ui-code-input__carets";
 export const CaretClass = "ui-code-input__caret";
 export const SelectionClass = "ui-code-input__selection";
 export const VirtualClass = "ui-code-input--virtual";
+export const DeferredClass = "ui-code-input--deferred";
 export const PictureOverClass = "ui-code-input--picture-over";
 export const MatchClass = "ui-code-match";
 export const CurrentMatchClass = "ui-code-match--current";

@@ -6,6 +6,7 @@
 import type { ObserveSize, PluginEngineContext } from "ne-standard-ui";
 import type { MarkdownNames } from "./code-editor-dom.ts";
 import { MarkdownBodyClass, MarkdownImageSourcesAttribute, MarkdownLineBreaksAttribute, MarkdownRootClass, MarkdownSourceAttribute, MarkdownStylesAttribute } from "./code-editor-dom.ts";
+import { awaitAncestorHeightTransition } from "./height-transition.ts";
 import { escapeHtml, renderSegments } from "./highlighter.ts";
 import { languages } from "./languages/index.ts";
 import { fenceLanguageId } from "./languages/markdown.ts";
@@ -60,6 +61,7 @@ export class MarkdownDisplayEngine {
     private readonly blocks = new WeakMap<HTMLElement, readonly string[]>();
     private readonly streams = new Map<HTMLElement, StreamState>();
     private readonly deferred = new Map<HTMLElement, () => void>();
+    private readonly pendingHighlights = new Set<HTMLElement>();
     private readonly live = new Set<HTMLElement>();
     private readonly cleanups: (() => void)[] = [];
 
@@ -95,6 +97,7 @@ export class MarkdownDisplayEngine {
             stop();
 
         this.deferred.clear();
+        this.pendingHighlights.clear();
 
         for (const cleanup of this.cleanups)
             cleanup();
@@ -142,8 +145,44 @@ export class MarkdownDisplayEngine {
             this.stopStream(root);
             this.rendered.set(root, { source, lineBreaks, insideLink });
             this.live.add(root);
+
+            const settling = !force && hasCodeFence(source) ? awaitAncestorHeightTransition(root) : null;
+
+            if (settling !== null) {
+                this.draw(body, renderSafely(source, readStyles(root), readPictureSources(root), lineBreaks, insideLink, this.names, this.urls, false));
+                this.schedulePostTransitionHighlight(root, settling);
+                continue;
+            }
+
+            this.pendingHighlights.delete(root);
             this.draw(body, renderSafely(source, readStyles(root), readPictureSources(root), lineBreaks, insideLink, this.names, this.urls));
         }
+    }
+
+    private schedulePostTransitionHighlight(root: HTMLElement, settling: Promise<void>): void {
+        if (this.pendingHighlights.has(root))
+            return;
+
+        this.pendingHighlights.add(root);
+        void settling.then(() => {
+            if (!this.pendingHighlights.delete(root) || !root.isConnected)
+                return;
+
+            if (!isLaidOut(root)) {
+                this.rendered.delete(root);
+                this.deferRender(root);
+                return;
+            }
+
+            const remaining = awaitAncestorHeightTransition(root);
+
+            if (remaining !== null) {
+                this.schedulePostTransitionHighlight(root, remaining);
+                return;
+            }
+
+            this.renderAll([root], true);
+        });
     }
 
     private pruneDisconnected(): void {
@@ -151,6 +190,7 @@ export class MarkdownDisplayEngine {
             if (!root.isConnected) {
                 this.stopStream(root);
                 this.clearDeferred(root);
+                this.pendingHighlights.delete(root);
                 this.live.delete(root);
             }
         }
@@ -371,10 +411,18 @@ export function patchElement(existing: Element, incoming: Element): void {
         existing.lastChild!.remove();
 }
 
+function hasCodeFence(source: string): boolean {
+    return source.includes("```") || source.includes("~~~");
+}
+
+function plainCode(): null {
+    return null;
+}
+
 /** The document as HTML, block by block; one that cannot be rendered is shown as its source, and the displays beside it render as ever. */
-function renderSafely(source: string, styles: MarkdownStyles, pictures: MarkdownPictureSources, lineBreaks: boolean, insideLink: boolean, names: MarkdownNames, urls: MarkdownUrls): string[] {
+function renderSafely(source: string, styles: MarkdownStyles, pictures: MarkdownPictureSources, lineBreaks: boolean, insideLink: boolean, names: MarkdownNames, urls: MarkdownUrls, highlight = true): string[] {
     try {
-        return renderMarkdownBlocks(source, highlightCode, names, urls, styles, pictures, lineBreaks, insideLink);
+        return renderMarkdownBlocks(source, highlight ? highlightCode : plainCode, names, urls, styles, pictures, lineBreaks, insideLink);
     }
     catch (error) {
         console.warn("NE.Standard.UI.Web.CodeInput: a Markdown document could not be rendered; its source is shown instead.", error);

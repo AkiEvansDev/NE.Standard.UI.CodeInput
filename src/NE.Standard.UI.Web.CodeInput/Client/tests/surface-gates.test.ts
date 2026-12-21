@@ -652,3 +652,187 @@ test("CodeInputEngine inertObserver tracks ancestor disabled, loading and inert 
         (globalThis as { Element?: unknown }).Element = prevElement;
     }
 });
+
+test("CodeEditorSurface and MarkdownDisplayEngine defer syntax-highlight DOM builds while an ancestor height transition is running", async () => {
+    let finishTransition!: () => void;
+    const finished = new Promise<void>(resolve => {
+        finishTransition = resolve;
+    });
+    let playState: AnimationPlayState = "running";
+    const expander = {
+        contains: () => true
+    };
+    const fakeOwnerDoc = {
+        getAnimations: () => [
+            {
+                playState,
+                transitionProperty: "block-size",
+                effect: { target: expander },
+                finished
+            }
+        ]
+    };
+
+    // 1. CodeEditorSurface keeps `ui-code-input--deferred` and skips highlight DOM build while `<details>` is sliding open.
+    const classes = new Set<string>();
+    let hiddenAncestor: object | null = expander;
+    let highlightHtml = "";
+    const highlight = {
+        get innerHTML() {
+            return highlightHtml;
+        },
+        set innerHTML(value: string) {
+            highlightHtml = value;
+        },
+        get childElementCount() {
+            return highlightHtml.length > 0 ? 2 : 0;
+        },
+        replaceChildren() {
+            highlightHtml = "";
+        }
+    } as unknown as HTMLElement;
+    const textarea = {
+        value: "const answer = 42;\nreturn answer;",
+        readOnly: false,
+        selectionStart: 0,
+        selectionEnd: 0,
+        getAttribute: () => null,
+        setRangeText: () => undefined,
+        dispatchEvent: () => true
+    } as unknown as HTMLTextAreaElement;
+    const editorRoot = {
+        isConnected: true,
+        ownerDocument: fakeOwnerDoc,
+        closest: () => hiddenAncestor,
+        checkVisibility: () => hiddenAncestor === null,
+        classList: {
+            add: (cls: string) => {
+                classes.add(cls);
+            },
+            remove: (cls: string) => {
+                classes.delete(cls);
+            }
+        },
+        style: {
+            getPropertyValue: () => "",
+            setProperty: () => undefined
+        }
+    } as unknown as HTMLElement;
+
+    const surface = new CodeEditorSurface(
+        { root: editorRoot, textarea, highlight, position: null },
+        { text: k => k, format: k => k, write: () => undefined, resolveText: () => "", resolve: () => "", onChange: () => () => undefined },
+        () => "typescript",
+        { read: () => singleSelection(0), write: () => undefined, virtualColumns: () => 0 },
+        () => undefined
+    );
+
+    surface.renderAll();
+    assert.equal(classes.has("ui-code-input--deferred"), true);
+    assert.equal(highlight.innerHTML, "");
+
+    // Expander opens and starts its 200ms block-size transition: ResizeObserver fires on frame 1, but highlight DOM waits.
+    hiddenAncestor = null;
+    surface.flushDeferredRender();
+    assert.equal(highlight.innerHTML, "");
+    assert.equal(classes.has("ui-code-input--deferred"), true);
+
+    // 2. MarkdownDisplayEngine renders plain `<pre><code>` immediately for target height without token `<span>`s, then upgrades after transition.
+    const mdBody = {
+        innerHTML: "",
+        children: [] as unknown[]
+    } as unknown as HTMLElement;
+    const mdRoot = {
+        isConnected: true,
+        ownerDocument: fakeOwnerDoc,
+        getAttribute: (name: string) => (name === MarkdownSourceAttribute ? "```js\nconst n = 2;\n```" : null),
+        hasAttribute: () => false,
+        closest: () => null,
+        checkVisibility: () => true,
+        querySelector: () => mdBody
+    } as unknown as HTMLElement;
+    const mdEngine = new MarkdownDisplayEngine({
+        root: { querySelectorAll: () => [mdRoot] },
+        names: { sourceLine: "data-ui-source-line", readOnlyClass: "ui-readonly", checkboxClass: "ui-checkbox", checkboxInputClass: "ui-checkbox__input", checkboxBoxClass: "ui-checkbox__box", smallInputClass: "ui-input--small" },
+        urls: { isSafe: () => true },
+        observeComponents: () => ({ disconnect: () => undefined }),
+        observeSize: () => () => undefined
+    } as unknown as PluginEngineContext);
+
+    assert.equal(mdBody.innerHTML.includes("<pre"), true);
+    assert.equal(mdBody.innerHTML.includes("<span"), false, "no syntax token spans built mid-transition");
+
+    // Ancestor block-size transition finishes: both CodeEditorSurface and MarkdownDisplayEngine build their syntax-highlighted DOM.
+    playState = "finished";
+    finishTransition();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    assert.notEqual(highlight.innerHTML, "");
+    assert.equal(classes.has("ui-code-input--deferred"), false);
+    assert.equal(mdBody.innerHTML.includes("<span"), true, "fenced code block receives syntax token spans once transition settles");
+    mdEngine.dispose();
+
+    // 3. Chromium UA-shadow `<details>::details-content` fallback (`getAnimations()` empty, `blockSize < 2px` + `transitionDuration > 0`).
+    let detailsBlockSize = "0px";
+    const detailsEl = {
+        tagName: "DETAILS",
+        parentElement: null,
+        hasAttribute: (name: string) => name === "open"
+    };
+    const uaDoc = {
+        getAnimations: () => [],
+        defaultView: {
+            getComputedStyle: (_el: unknown, pseudo?: string) => (pseudo === "::details-content"
+                ? { transitionProperty: "block-size, content-visibility", transitionDuration: "20ms, 0s", transitionDelay: "0s, 0s", blockSize: detailsBlockSize }
+                : {})
+        }
+    };
+    highlightHtml = "";
+    classes.clear();
+    let detailsClosed = true;
+    const uaEditorRoot = {
+        isConnected: true,
+        ownerDocument: uaDoc,
+        parentElement: detailsEl,
+        closest: () => (detailsClosed ? detailsEl : null),
+        checkVisibility: () => !detailsClosed,
+        classList: {
+            add: (cls: string) => { classes.add(cls); },
+            remove: (cls: string) => { classes.delete(cls); }
+        },
+        style: { getPropertyValue: () => "", setProperty: () => undefined }
+    } as unknown as HTMLElement;
+
+    const uaSurface = new CodeEditorSurface(
+        { root: uaEditorRoot, textarea, highlight, position: null },
+        { text: k => k, format: k => k, write: () => undefined, resolveText: () => "", resolve: () => "", onChange: () => () => undefined },
+        () => "typescript",
+        { read: () => singleSelection(0), write: () => undefined, virtualColumns: () => 0 },
+        () => undefined
+    );
+
+    uaSurface.renderAll();
+    assert.equal(highlight.innerHTML, "");
+    assert.equal(classes.has("ui-code-input--deferred"), true);
+
+    detailsClosed = false;
+    uaSurface.flushDeferredRender();
+    assert.equal(highlight.innerHTML, "", "stays deferred while ::details-content blockSize is still near 0px");
+
+    detailsBlockSize = "180px";
+    await new Promise(resolve => setTimeout(resolve, 50));
+    assert.notEqual(highlight.innerHTML, "");
+    assert.equal(classes.has("ui-code-input--deferred"), false);
+
+    // 4. Reduced motion short-circuits immediately without waiting for ::details-content timers.
+    const { awaitAncestorHeightTransition } = await import("../src/height-transition.ts");
+    const reducedEl = {
+        ownerDocument: {
+            defaultView: {
+                matchMedia: (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" })
+            }
+        }
+    } as unknown as Element;
+
+    assert.equal(awaitAncestorHeightTransition(reducedEl), null);
+});
