@@ -11,7 +11,7 @@ import less from "less";
 const source = resolve(dirname(fileURLToPath(import.meta.url)), "../src/styles/ui-markdown.less");
 const css = (await less.render(readFileSync(source, "utf8"), { filename: source })).css;
 
-const cells = css.match(/\.ui-markdown__table :is\(th, td\) \{[^}]*\}/)?.[0] ?? "";
+const cells = css.match(/\.ui-markdown__table th,\s*\.ui-markdown__table td \{[^}]*\}/)?.[0] ?? "";
 
 test("the document breaks a long address anywhere", () => {
     assert.match(css, /\.ui-markdown \{[^}]*overflow-wrap: anywhere;/);

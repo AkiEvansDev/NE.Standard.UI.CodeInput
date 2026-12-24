@@ -111,7 +111,8 @@
         --ui-code-padding-top: 0px;
     }
 
-    .ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) > .ui-code-input__field > :is(.ui-input__header, .ui-input__header-row) {
+    .ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) > .ui-code-input__field > .ui-input__header,
+    .ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) > .ui-code-input__field > .ui-input__header-row {
         flex: 0 0 auto;
         flex-wrap: nowrap;
         height: 2.25rem;
@@ -575,7 +576,8 @@
 
     // A read-only field has nothing to replace: neither the row nor the chevron that folds it out, nor the chevron's room the
     // switches' row stands clear of.
-    .ui-code-input.ui-readonly :is(.ui-code-input__search-row--replace, [data-ui-code-toggle-replace]) {
+    .ui-code-input.ui-readonly .ui-code-input__search-row--replace,
+    .ui-code-input.ui-readonly [data-ui-code-toggle-replace] {
         display: none;
     }
 
@@ -700,7 +702,8 @@
         }
 
     // Every word on the bar — a chosen setting or the unset placeholder — inherits the bar's muted ink, like the bar's own words.
-    .ui-code-input__status-picker :is(.ui-select__trigger-content > .ui-text, .ui-select__placeholder) {
+    .ui-code-input__status-picker .ui-select__trigger-content > .ui-text,
+    .ui-code-input__status-picker .ui-select__placeholder {
         color: inherit;
     }
 
@@ -889,8 +892,13 @@
 
 // Scroll-edge fades and popup list scroll shades follow the scroll timeline rather than wall-clock duration.
 @media (prefers-reduced-motion: reduce) {
-    :is(.ui-code-input__scroller, .ui-code-input__content, .ui-code-input__completions, .ui-code-input__heading-menu)::before,
-    :is(.ui-code-input__scroller, .ui-code-input__content, .ui-code-input__completions, .ui-code-input__heading-menu)::after {
-        animation-duration: auto !important;
+    .ui-code-input__scroller,
+    .ui-code-input__content,
+    .ui-code-input__completions,
+    .ui-code-input__heading-menu {
+        &::before,
+        &::after {
+            animation-duration: auto !important;
+        }
     }
 }

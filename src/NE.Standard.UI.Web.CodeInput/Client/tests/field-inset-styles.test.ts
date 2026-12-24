@@ -50,7 +50,8 @@ test("overlay scrollbars reserve trailing and non-wrapping bottom room in lockst
 });
 
 test("an inside header band stays single-line at 2.25rem without wrapping and truncates long titles with an ellipsis", () => {
-    const band = rule(".ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) > .ui-code-input__field > :is(.ui-input__header, .ui-input__header-row)");
+    const insideRoot = ".ui-code-input.ui-input--title-inside:is([data-ui-text-title], [data-ui-text-icon], [data-ui-text-badge-icon], [data-ui-text-badge-title]) > .ui-code-input__field";
+    const band = rule(`${insideRoot} > .ui-input__header,\n${insideRoot} > .ui-input__header-row`);
     const title = rule(".ui-code-input.ui-input--title-inside > .ui-code-input__field > .ui-input__header > .ui-text__body > .ui-text__header > .ui-text__title,\n.ui-code-input.ui-input--title-inside > .ui-code-input__field > .ui-input__header-row > .ui-input__header > .ui-text__body > .ui-text__header > .ui-text__title");
     const actions = rule(".ui-code-input__field > .ui-input__header-row > .ui-input__header-action,\n.ui-code-input__field > .ui-input__header-row > .ui-input__header-action > .ui-stack-panel.ui-orientation--horizontal");
 

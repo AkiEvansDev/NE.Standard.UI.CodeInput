@@ -12,7 +12,7 @@ const source = resolve(dirname(fileURLToPath(import.meta.url)), "../src/styles/u
 const css = (await less.render(readFileSync(source, "utf8"), { filename: source })).css;
 
 test("a heading and a header cell take the theme's title weight", () => {
-    assert.match(css, /\.ui-markdown[^{]*:is\(h1, h2, h3, h4, h5, h6\) \{[^}]*font-weight: var\(--ui-text-title-font-weight\);/);
+    assert.match(css, /\.ui-markdown__body h1,\s*\.ui-markdown__body h2,\s*\.ui-markdown__body h3,\s*\.ui-markdown__body h4,\s*\.ui-markdown__body h5,\s*\.ui-markdown__body h6 \{[^}]*font-weight: var\(--ui-text-title-font-weight\);/);
     assert.match(css, /\.ui-markdown[^{]*th \{[^}]*font-weight: var\(--ui-text-title-font-weight\);/);
     assert.doesNotMatch(css, /font-weight: 600;/);
 });

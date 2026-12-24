@@ -22,11 +22,22 @@
 }
 
 .ui-markdown__body {
-    :is(p, ul, ol, blockquote, pre, hr, .ui-markdown__table) {
+    p,
+    ul,
+    ol,
+    blockquote,
+    pre,
+    hr,
+    .ui-markdown__table {
         margin: 0 0 @ui-space-3;
     }
 
-    :is(h1, h2, h3, h4, h5, h6) {
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
         margin: @ui-space-5 0 @ui-space-2;
         // The theme's title weight, as a table's header and a sheet's title take it.
         font-weight: var(--ui-text-title-font-weight);
@@ -34,7 +45,8 @@
     }
 
     // The two top levels carry a rule under them, as a document's sections do.
-    :is(h1, h2) {
+    h1,
+    h2 {
         padding-bottom: 0.3em;
         border-bottom: var(--ui-border-width, 1px) solid var(--ui-color-border);
     }
@@ -111,17 +123,20 @@
         color: @ui-text-muted;
     }
 
-    :is(ul, ol) {
+    ul,
+    ol {
         padding-left: 1.75em;
 
         // A nested list belongs to its item's line spacing, not to a paragraph's.
-        :is(ul, ol) {
+        ul,
+        ol {
             margin-bottom: 0;
         }
     }
 
     li + li,
-    li > :is(ul, ol) {
+    li > ul,
+    li > ol {
         margin-top: @ui-space-1;
     }
 
@@ -188,7 +203,8 @@
     // Breaks between words: the document's `anywhere` counts every letter as a break when the table sizes its columns, so a narrow
     // display gave the key column a letter's width ("Duratio / n"). A column is as wide as its longest word; a table wider than the
     // display scrolls.
-    :is(th, td) {
+    th,
+    td {
         padding: 0.375rem 0.75rem;
         border: var(--ui-border-width, 1px) solid var(--ui-color-border);
         text-align: left;
