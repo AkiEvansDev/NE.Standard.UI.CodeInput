@@ -15,7 +15,7 @@ using Xunit;
 namespace NE.Test.Standard.UI.CodeInput;
 
 /// <summary>
-/// Header find/replace toggle visibility on <see cref="CodeInputComponent"/>: opt-in via <c>SetShowSearchButton</c> inline or on
+/// Header find/replace toggle visibility on <see cref="CodeInputComponent"/>: opt-in via <c>SetSearchButtonVisibility</c> inline or on
 /// <c>SetExpandable</c>, placed before the expand action in the caption row with glyph clip reach reserved.
 /// </summary>
 public sealed class CodeInputSearchToggleTests
@@ -124,22 +124,22 @@ public sealed class CodeInputSearchToggleTests
                 .AddChild(new StackPanelComponent("shown-host")
                     .AddChild(new CodeInputComponent("shown")
                         .SetLanguage(UICodeLanguages.Json)
-                        .SetShowSearchButton()
+                        .SetSearchButtonVisibility()
                         .SetExpandable()
                     )
                 )
                 .AddChild(new CodeInputComponent("always")
                     .SetLanguage(UICodeLanguages.Json)
-                    .SetShowSearchButton(UICodeSearchButtonVisibility.Always)
+                    .SetSearchButtonVisibility(UICodeSearchButtonVisibility.Always)
                     .SetExpandable()
                 )
                 .AddChild(new CodeInputComponent("expanded-only")
                     .SetLanguage(UICodeLanguages.Json)
-                    .SetExpandable(expand => expand.SetShowSearchButton())
+                    .SetExpandable(expand => expand.SetSearchButtonVisibility())
                 )
                 .AddChild(new CodeInputComponent("expanded-always")
                     .SetLanguage(UICodeLanguages.Json)
-                    .SetExpandable(expand => expand.SetShowSearchButton(UICodeSearchButtonVisibility.Always))
+                    .SetExpandable(expand => expand.SetSearchButtonVisibility(UICodeSearchButtonVisibility.Always))
                 );
     }
 }

@@ -6,9 +6,9 @@ using NE.Standard.UI.Abstractions.Styling;
 using NE.Standard.UI.Application;
 using NE.Standard.UI.Authoring.Components;
 using NE.Standard.UI.Authoring.Views;
+using NE.Standard.UI.Client;
 using NE.Standard.UI.CodeInput;
 using NE.Standard.UI.Components.BuiltIns.Actions;
-using NE.Standard.UI.Components.BuiltIns.Inputs;
 using NE.Standard.UI.Components.BuiltIns.Layouts;
 using NE.Standard.UI.Controllers;
 using NE.Standard.UI.Primitives.Annotations;
@@ -87,12 +87,12 @@ public sealed partial class CodeInputTitleRenameTests
         await using UITestApp app = UITestApp.Create<TitleRenameUIStartup>();
         UITestPage page = await app.OpenAsync(Route, cancellationToken: TestContext.Current.CancellationToken);
         TitleRenameController controller = page.Controller<TitleRenameController>();
-        UITestComponent editable = page.Component("editable");
-        UITestComponent locked = page.Component("locked");
+        UIClientComponent editable = page.Component("editable");
+        UIClientComponent locked = page.Component("locked");
 
         // Works while IsReadOnly = true blocks editing the code body.
         _ = await Assert.ThrowsAsync<InvalidOperationException>(() => editable.SetValueAsync("// blocked", TestContext.Current.CancellationToken));
-        UITestCommandResult renamed = await editable.RenameAsync("  StorageHealthCheck.cs  ", TestContext.Current.CancellationToken);
+        UIClientCommandResult renamed = await editable.RenameAsync("  StorageHealthCheck.cs  ", TestContext.Current.CancellationToken);
 
         Assert.True(renamed.Succeeded);
         Assert.Equal("StorageHealthCheck.cs", editable.Title);
@@ -100,7 +100,7 @@ public sealed partial class CodeInputTitleRenameTests
         Assert.Equal(1, controller.RenameCount);
 
         // Command normalization/refusal rolls the title back to the previous caption.
-        UITestCommandResult refused = await editable.RenameAsync("reserved.cs", TestContext.Current.CancellationToken);
+        UIClientCommandResult refused = await editable.RenameAsync("reserved.cs", TestContext.Current.CancellationToken);
 
         Assert.True(refused.Succeeded);
         Assert.Equal("StorageHealthCheck.cs", editable.Title);
@@ -110,7 +110,7 @@ public sealed partial class CodeInputTitleRenameTests
         _ = await Assert.ThrowsAsync<InvalidOperationException>(() => locked.RenameAsync("Blocked.cs", TestContext.Current.CancellationToken));
 
         _ = await page.Component("open-locked-rename").ClickAsync(TestContext.Current.CancellationToken);
-        UITestCommandResult unlocked = await locked.RenameAsync("OpenedOnce.cs", TestContext.Current.CancellationToken);
+        UIClientCommandResult unlocked = await locked.RenameAsync("OpenedOnce.cs", TestContext.Current.CancellationToken);
 
         Assert.True(unlocked.Succeeded);
         Assert.Equal("OpenedOnce.cs", locked.Title);
@@ -229,7 +229,7 @@ public sealed partial class CodeInputTitleRenameTests
                             .SetIconColor(UIThemeColor.Danger)
                             .SetTooltip("Delete")
                     )
-                    .SetShowSearchButton(UICodeSearchButtonVisibility.Always)
+                    .SetSearchButtonVisibility(UICodeSearchButtonVisibility.Always)
                     .SetExpandable()
                 )
                 .AddChild(new StackPanelComponent("top-host")
@@ -240,7 +240,7 @@ public sealed partial class CodeInputTitleRenameTests
                 )
                 .AddChild(new CodeInputComponent("search-trailing")
                     .Editable<TitleRenameController>(static c => c.FileName)
-                    .SetShowSearchButton()
+                    .SetSearchButtonVisibility()
                 )
                 .AddChild(new CodeInputComponent("locked")
                     .BindTitle<TitleRenameController>(static c => c.LockedFileName)

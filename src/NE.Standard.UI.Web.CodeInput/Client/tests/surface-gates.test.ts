@@ -188,13 +188,21 @@ test("CodeInputEngine and MarkdownDisplayEngine dispose observers, subscriptions
         },
         names: {},
         urls: {},
+        states: {
+            observeReadOnly: () => () => {
+                disconnected++;
+            },
+            observeInert: () => () => {
+                disconnected++;
+            }
+        },
         strings: {
             onChange: () => () => {
                 stringsStopped++;
             }
         },
-        propertyPatchEngine: {
-            addValueChangeHandler: () => () => {
+        properties: {
+            onChange: () => () => {
                 patchesStopped++;
             }
         },
@@ -566,11 +574,9 @@ test("CodeInputEngine inertObserver tracks ancestor disabled, loading and inert 
 
         const editorRoot = new StubElement([RootClass], { [SearchAttribute]: "" }).append(searchPanel, scroller);
         const ancestor = new StubElement(["ui-card"]).append(editorRoot);
-        const sibling = new StubElement(["ui-card"]);
-        const page = new StubElement().append(ancestor, sibling);
+        const page = new StubElement().append(ancestor);
 
-        type InertObserverInit = { readonly attributeFilter?: readonly string[]; readonly relevant?: (m: MutationRecord) => boolean };
-        const captured: { init: InertObserverInit | null; callback: ((roots: Iterable<HTMLElement>) => void) | null } = { init: null, callback: null };
+        const captured: { callback: ((roots: Iterable<HTMLElement>) => void) | null } = { callback: null };
 
         const context = {
             root: page,
@@ -579,7 +585,12 @@ test("CodeInputEngine inertObserver tracks ancestor disabled, loading and inert 
             states: {
                 isInert: (el: StubElement) => el.closest(".ui-disabled, .ui-loading, [inert]") !== null,
                 isReadOnly: () => false,
-                setDisabled: () => undefined
+                setDisabled: () => undefined,
+                observeReadOnly: () => () => undefined,
+                observeInert: (_r: unknown, _sel: string, cb: (roots: Iterable<HTMLElement>) => void) => {
+                    captured.callback = cb;
+                    return () => undefined;
+                }
             },
             validation: { setInvalid: () => undefined },
             shortcuts: {
@@ -590,28 +601,17 @@ test("CodeInputEngine inertObserver tracks ancestor disabled, loading and inert 
                     || (chord === "Ctrl+S" && e.ctrlKey === true && e.key === "s")
             },
             strings: { text: (k: string) => k, format: (k: string) => k, write: () => undefined, resolveText: () => "", resolve: () => "", onChange: () => () => undefined },
-            propertyPatchEngine: { addValueChangeHandler: () => () => undefined },
+            properties: { onChange: () => () => undefined },
             observeSize: () => () => undefined,
-            observeComponents: (_r: unknown, _sel: string, init: InertObserverInit, cb: (roots: Iterable<HTMLElement>) => void) => {
-                if (init.attributeFilter?.includes("inert") === true) {
-                    captured.init = init;
-                    captured.callback = cb;
-                }
-                return { disconnect: () => undefined };
-            }
+            observeComponents: () => ({ disconnect: () => undefined })
         } as unknown as PluginEngineContext;
 
         const engine = new CodeInputEngine(context);
-        assert.ok(captured.init !== null && captured.callback !== null);
+        assert.ok(captured.callback !== null);
 
         // Open Find via Ctrl+F while active.
         editorRoot.dispatchEvent(Object.assign(new Event("keydown"), { ctrlKey: true, key: "f", defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }));
         assert.equal(searchPanel.hidden, false);
-
-        // Unrelated sibling mutation is filtered out by `relevant`; ancestor `.ui-loading` mutation matches and closes Find.
-        assert.equal(captured.init.relevant!({ target: sibling } as unknown as MutationRecord), false);
-        assert.equal(captured.init.relevant!({ target: highlight } as unknown as MutationRecord), false);
-        assert.equal(captured.init.relevant!({ target: ancestor } as unknown as MutationRecord), true);
 
         ancestor.classList.add("ui-loading");
         captured.callback([editorRoot as unknown as HTMLElement]);

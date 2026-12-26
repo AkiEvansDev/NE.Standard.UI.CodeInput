@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
-using NE.Standard.UI.Abstractions.Binding.Addresses;
 using NE.Standard.UI.Abstractions.Binding.Properties;
 using NE.Standard.UI.Abstractions.Identity;
 using NE.Standard.UI.Authoring.Components;
@@ -11,10 +10,9 @@ using NE.Standard.UI.Compiled.Models;
 using NE.Standard.UI.Compiled.Views;
 using NE.Standard.UI.Components.BuiltIns.Actions;
 using NE.Standard.UI.Primitives.Constants;
-using NE.Standard.UI.Primitives.Styling;
+using NE.Standard.UI.Primitives.Json;
 using NE.Standard.UI.Web.Abstractions.Html;
 using NE.Standard.UI.Web.Abstractions.Rendering;
-using NE.Standard.UI.Web.Abstractions.Theming;
 using NE.Standard.UI.Web.Renderers.Foundation;
 
 namespace NE.Standard.UI.Web.CodeInput;
@@ -104,10 +102,8 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
 
         var hasVisibility = view.State.TryGetValue(componentId, CodeInputComponent.SearchButtonVisibilityProperty, out CompiledUIPropertyValue? visibility)
             && (visibility.IsBind || visibility.Value is UICodeSearchButtonVisibility.Touch or UICodeSearchButtonVisibility.Always);
-        var hasFlag = view.State.TryGetValue(componentId, CodeInputComponent.ShowSearchButtonProperty, out CompiledUIPropertyValue? showSearchButton)
-            && (showSearchButton.IsBind || showSearchButton.Value is true);
 
-        if ((hasVisibility || hasFlag)
+        if (hasVisibility
             && (!view.State.TryGetValue(componentId, CodeInputComponent.SearchProperty, out CompiledUIPropertyValue? search) || search.IsBind || search.Value is not false))
         {
             return WebClipReach.Glyph;
@@ -153,41 +149,6 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         RenderValidationMessage(context, root);
     }
 
-    private static readonly WebDomOperation[] HeaderRenamableOperations =
-    [
-        WebDomOperation.ToggleAttribute(WebAttributes.TextRenamable, condition: WebValueCondition.IsTrue),
-        WebDomOperation.ToggleAttribute(WebAttributes.NoRowOpen, condition: WebValueCondition.IsTrue)
-    ];
-
-    private static readonly WebDomOperation[] HeaderRenamedTitleOperations = [WebDomOperation.Attribute(WebAttributes.TextRenamedTitle, converter: WebDomConverters.NonBlankText)];
-
-    private static void RenderHeaderRename(WebRenderContext context, IHtmlElementBuilder header)
-    {
-        _ = RenderProperty<bool?>(context, header, IRenamableItemsComponent.RenamableProperty, static (element, renamable) =>
-        {
-            if (renamable == true)
-            {
-                _ = element
-                    .Attribute(WebAttributes.TextRenamable, string.Empty)
-                    .Attribute(WebAttributes.NoRowOpen, string.Empty);
-            }
-        }, HeaderRenamableOperations);
-
-        _ = ResolveRenderValue(context, IRenamableComponent.RenamedTitleProperty, out string? renamedTitle, out CompiledUIBinding? binding);
-
-        if (!string.IsNullOrWhiteSpace(renamedTitle)
-            || binding is not null
-            || context.Metadata.IsExposed(new UIPropertyAddress(context.Node.ComponentId, IRenamableComponent.RenamedTitleProperty)))
-        {
-            _ = header.Attribute(WebAttributes.ValueKind, WebValueKinds.TextTitle);
-            _ = RenderProperty<string?>(context, header, IRenamableComponent.RenamedTitleProperty, static (element, value) =>
-            {
-                if (!string.IsNullOrWhiteSpace(value))
-                    _ = element.Attribute(WebAttributes.TextRenamedTitle, value);
-            }, HeaderRenamedTitleOperations);
-        }
-    }
-
     private Action<IHtmlElementBuilder>? BuildSearchToggleAction(WebRenderContext context, bool expandable)
     {
         var searchAvailable = !IsSwitchedOff(context, CodeInputComponent.SearchProperty)
@@ -197,10 +158,11 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
             return null;
 
         WebRenderValueKind visibilityKind = ResolveRenderValue(context, CodeInputComponent.SearchButtonVisibilityProperty, out UICodeSearchButtonVisibility? visibility, out _);
-        WebRenderValueKind showKind = ResolveRenderValue(context, CodeInputComponent.ShowSearchButtonProperty, out bool? showButton, out _);
-        UICodeSearchButtonVisibility effectiveVisibility = ResolveSearchButtonVisibility(visibility, showButton);
-        var showInline = visibilityKind != WebRenderValueKind.Static || showKind != WebRenderValueKind.Static || effectiveVisibility != UICodeSearchButtonVisibility.Hidden;
-        UICodeSearchButtonVisibility? expandedVisibility = ResolveExpandedSearchButtonVisibility(context);
+        UICodeSearchButtonVisibility effectiveVisibility = visibility is UICodeSearchButtonVisibility.Touch or UICodeSearchButtonVisibility.Always
+            ? visibility.Value
+            : UICodeSearchButtonVisibility.Hidden;
+        var showInline = visibilityKind != WebRenderValueKind.Static || effectiveVisibility != UICodeSearchButtonVisibility.Hidden;
+        UICodeSearchButtonVisibility? expandedVisibility = ReadRenderValue<UICodeSearchButtonVisibility?>(context, CodeInputComponent.ExpandedSearchButtonVisibilityProperty, null);
         var showExpanded = expandable && expandedVisibility is UICodeSearchButtonVisibility.Touch or UICodeSearchButtonVisibility.Always;
 
         if (!showInline && !showExpanded)
@@ -214,43 +176,13 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         return parent => RenderSearchToggleButton(context, parent, initiallyVisible, initiallyAlways);
     }
 
-    private static UICodeSearchButtonVisibility ResolveSearchButtonVisibility(UICodeSearchButtonVisibility? visibility, bool? showButton)
-    {
-        if (visibility is UICodeSearchButtonVisibility.Touch or UICodeSearchButtonVisibility.Always)
-            return visibility.Value;
-
-        if (showButton == true)
-            return UICodeSearchButtonVisibility.Touch;
-
-        return UICodeSearchButtonVisibility.Hidden;
-    }
-
-    private static UICodeSearchButtonVisibility? ResolveExpandedSearchButtonVisibility(WebRenderContext context)
-    {
-        if (ReadRenderValue<UICodeSearchButtonVisibility?>(context, CodeInputComponent.ExpandedSearchButtonVisibilityProperty, null) is UICodeSearchButtonVisibility visibility)
-            return visibility;
-
-        if (ReadRenderValue<bool?>(context, CodeInputComponent.ExpandedShowSearchButtonProperty, null) is bool showButton)
-            return showButton ? UICodeSearchButtonVisibility.Touch : UICodeSearchButtonVisibility.Hidden;
-
-        return null;
-    }
-
     private void RenderSearchToggleButton(WebRenderContext context, IHtmlElementBuilder parent, bool initiallyVisible, bool initiallyAlways)
-    {
-        _ = parent.Element("button", button =>
+        => ButtonRendererBase.RenderGhostIconButton(context, parent, UICodeInputStrings.Find, $"{ClassName}__search-toggle", configure: button =>
         {
-            _ = button.Class($"{ClassName}__search-toggle");
-            _ = button.Class(WebClassNames.Button);
-            _ = button.Class(WebClassNames.ButtonVariant(UIButtonVariant.Ghost));
-            _ = button.Class(WebClassNames.ButtonSize(UISize.Small));
-            _ = button.Attribute("type", "button");
-            _ = button.Attribute(WebAttributes.TextIcon);
-            _ = button.Attribute(WebAttributes.EventBoundary);
-            _ = button.Attribute(SearchToggleAttribute);
-            _ = button.Attribute("aria-pressed", "false");
-            WebWords.Write(context, button, "aria-label", UICodeInputStrings.Find);
-            WebWords.Write(context, button, WebAttributes.Tooltip, UICodeInputStrings.Find);
+            _ = button
+                .Attribute(WebAttributes.EventBoundary)
+                .Attribute(SearchToggleAttribute)
+                .Attribute("aria-pressed", "false");
 
             if (initiallyAlways)
                 _ = button.Attribute(ShowSearchButtonAlwaysAttribute);
@@ -258,7 +190,6 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
             if (!initiallyVisible)
                 _ = button.Attribute("hidden");
         });
-    }
 
     private static Dictionary<string, bool>? BuildExpandedAttributes(WebRenderContext context)
     {
@@ -269,7 +200,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         AddExpandedAttribute(context, CodeInputComponent.ExpandedScrollFadeProperty, ScrollFadeAttribute, ref expanded);
         AddExpandedAttribute(context, CodeInputComponent.ExpandedSearchProperty, SearchAttribute, ref expanded);
 
-        if (ResolveExpandedSearchButtonVisibility(context) is UICodeSearchButtonVisibility visibility)
+        if (ReadRenderValue<UICodeSearchButtonVisibility?>(context, CodeInputComponent.ExpandedSearchButtonVisibilityProperty, null) is UICodeSearchButtonVisibility visibility)
         {
             expanded ??= [];
             expanded[ShowSearchButtonAttribute] = visibility != UICodeSearchButtonVisibility.Hidden;
@@ -320,7 +251,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         _ = root.Attribute(DetectedLineEndingAttribute, DetectLineEnding(context));
 
         RenderImages(context, root);
-        RenderStyles(context, root);
+        MarkdownDisplayComponentRenderer.RenderStyles(context, root, StylesAttribute);
         RenderCompletionItems(context, root);
 
         _ = RenderProperty<int?>(context, root, CodeInputComponent.RowsProperty, static (target, value) =>
@@ -338,36 +269,14 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
 
     private static void RenderSearchButtonAttributes(WebRenderContext context, IHtmlElementBuilder root)
     {
-        WebRenderValueKind visibilityKind = ResolveRenderValue(context, CodeInputComponent.SearchButtonVisibilityProperty, out UICodeSearchButtonVisibility? visibility, out _);
-
-        if (visibilityKind != WebRenderValueKind.Static)
+        _ = RenderProperty<UICodeSearchButtonVisibility?>(context, root, CodeInputComponent.SearchButtonVisibilityProperty, static (target, value) =>
         {
-            _ = RenderProperty<UICodeSearchButtonVisibility?>(context, root, CodeInputComponent.SearchButtonVisibilityProperty, static (target, value) =>
-            {
-                if (value is UICodeSearchButtonVisibility.Touch or UICodeSearchButtonVisibility.Always)
-                    _ = target.Attribute(ShowSearchButtonAttribute);
+            if (value is UICodeSearchButtonVisibility.Touch or UICodeSearchButtonVisibility.Always)
+                _ = target.Attribute(ShowSearchButtonAttribute);
 
-                if (value == UICodeSearchButtonVisibility.Always)
-                    _ = target.Attribute(ShowSearchButtonAlwaysAttribute);
-            }, SearchButtonVisibilityOperations);
-            return;
-        }
-
-        WebRenderValueKind showKind = ResolveRenderValue(context, CodeInputComponent.ShowSearchButtonProperty, out bool? showButton, out _);
-
-        if (showKind != WebRenderValueKind.Static)
-        {
-            RenderFlagAttribute(context, root, CodeInputComponent.ShowSearchButtonProperty, ShowSearchButtonAttribute);
-            return;
-        }
-
-        UICodeSearchButtonVisibility effective = ResolveSearchButtonVisibility(visibility, showButton);
-
-        if (effective != UICodeSearchButtonVisibility.Hidden)
-            _ = root.Attribute(ShowSearchButtonAttribute);
-
-        if (effective == UICodeSearchButtonVisibility.Always)
-            _ = root.Attribute(ShowSearchButtonAlwaysAttribute);
+            if (value == UICodeSearchButtonVisibility.Always)
+                _ = target.Attribute(ShowSearchButtonAlwaysAttribute);
+        }, SearchButtonVisibilityOperations);
     }
 
     /// <summary>The line break the value came with: the browser holds every break as LF, so only the render can tell.</summary>
@@ -398,16 +307,6 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
         }, [WebDomOperation.Attribute(ImageAcceptAttribute, converter: WebDomConverters.TrimmedText)]);
     }
 
-    // Render-time only: the styles are how the field is built.
-    private static void RenderStyles(WebRenderContext context, IHtmlElementBuilder root)
-    {
-        IReadOnlyList<UIMarkdownMarkStyle> marks = ReadRenderValue<IReadOnlyList<UIMarkdownMarkStyle>?>(context, CodeInputComponent.MarkStylesProperty, null) ?? [];
-        IReadOnlyList<UIMarkdownSpanStyle> spans = ReadRenderValue<IReadOnlyList<UIMarkdownSpanStyle>?>(context, CodeInputComponent.SpanStylesProperty, null) ?? [];
-
-        if (MarkdownDisplayComponentRenderer.SerializeStyles(marks, spans) is string json)
-            _ = root.Attribute(StylesAttribute, json);
-    }
-
     // Render-time only: the inline completions and triggers are sent once on the root and merged with CompletionsSource on the client.
     private static void RenderCompletionItems(WebRenderContext context, IHtmlElementBuilder root)
     {
@@ -425,7 +324,7 @@ public sealed class CodeInputComponentRenderer : TextContentRendererBase
             itemModels.Add(new CompletionItemModel(item.Label, item.InsertText, item.Detail, item.Kind));
         }
 
-        _ = root.Attribute(CompletionItemsAttribute, JsonSerializer.Serialize(new CompletionsModel(itemModels, triggers), WebWireJson.Options));
+        _ = root.Attribute(CompletionItemsAttribute, JsonSerializer.Serialize(new CompletionsModel(itemModels, triggers), UIWireJson.Options));
     }
 
     private void RenderField(WebRenderContext context, IHtmlElementBuilder root, Action<IHtmlElementBuilder>? trailingHeaderAction, Action<IHtmlElementBuilder> configureHeader)

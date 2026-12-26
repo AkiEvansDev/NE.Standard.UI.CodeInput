@@ -55,6 +55,7 @@ export class MarkdownDisplayEngine {
     private readonly names: MarkdownNames;
     private readonly urls: MarkdownUrls;
     private readonly observeSize: ObserveSize | undefined;
+    private readonly motion: PluginEngineContext["motion"] | undefined;
     // What each root was last rendered from: the observer also reports the render's own writes, and those change nothing.
     private readonly rendered = new WeakMap<HTMLElement, Drawn>();
     // The blocks each body holds, as they were rendered, one element each.
@@ -69,6 +70,7 @@ export class MarkdownDisplayEngine {
         this.names = context.names;
         this.urls = context.urls;
         this.observeSize = context.observeSize;
+        this.motion = context.motion;
 
         // Watching first: a document that fails to render must not leave every display on the page without its watch.
         const observer = context.observeComponents(context.root, RootSelector, { childList: true, addedOnly: true, attributeFilter: [MarkdownSourceAttribute, MarkdownLineBreaksAttribute], removed: () => this.pruneDisconnected() }, roots => this.renderAll(roots, false));
@@ -130,7 +132,7 @@ export class MarkdownDisplayEngine {
             const wasDeferred = this.clearDeferred(root);
             const activeStream = this.streams.get(root);
 
-            if (!force && !wasDeferred && last !== undefined && last.lineBreaks === lineBreaks && last.insideLink === insideLink && source.length > last.source.length && source.startsWith(last.source) && (last.source.length > 0 || activeStream !== undefined || source.length <= MaxInitialStreamChunk) && canStream()) {
+            if (!force && !wasDeferred && last !== undefined && last.lineBreaks === lineBreaks && last.insideLink === insideLink && source.length > last.source.length && source.startsWith(last.source) && (last.source.length > 0 || activeStream !== undefined || source.length <= MaxInitialStreamChunk) && canStream(this.motion)) {
                 this.rendered.set(root, { source, lineBreaks, insideLink });
                 this.live.add(root);
                 this.startOrExtendStream(root, body, last.source.length, source, lineBreaks, insideLink);
@@ -146,7 +148,7 @@ export class MarkdownDisplayEngine {
             this.rendered.set(root, { source, lineBreaks, insideLink });
             this.live.add(root);
 
-            const settling = !force && hasCodeFence(source) ? awaitAncestorHeightTransition(root) : null;
+            const settling = !force && hasCodeFence(source) ? awaitAncestorHeightTransition(root, this.motion) : null;
 
             if (settling !== null) {
                 this.draw(body, renderSafely(source, readStyles(root), readPictureSources(root), lineBreaks, insideLink, this.names, this.urls, false));
@@ -174,7 +176,7 @@ export class MarkdownDisplayEngine {
                 return;
             }
 
-            const remaining = awaitAncestorHeightTransition(root);
+            const remaining = awaitAncestorHeightTransition(root, this.motion);
 
             if (remaining !== null) {
                 this.schedulePostTransitionHighlight(root, remaining);
@@ -343,11 +345,11 @@ function isLaidOut(root: HTMLElement): boolean {
 }
 
 /** Whether the browser can pace a streaming document across animation frames without overriding reduced motion. */
-function canStream(): boolean {
+function canStream(motion?: PluginEngineContext["motion"]): boolean {
     if (typeof requestAnimationFrame !== "function" || typeof cancelAnimationFrame !== "function")
         return false;
 
-    if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (motion !== undefined ? motion.prefersReducedMotion() : (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches))
         return false;
 
     return true;

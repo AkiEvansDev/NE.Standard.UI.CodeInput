@@ -126,7 +126,7 @@ internal sealed class EditorView : CodeInputDemoView, IUIViewDefinition
                 .BindScrollFade<CodeInputController>(static c => c.ScrollFade)
                 .BindIsReadOnly<CodeInputController>(static c => c.ReadOnly)
                 .BindSearch<CodeInputController>(static c => c.Search)
-                .SetShowSearchButton(UICodeSearchButtonVisibility.Always)
+                .SetSearchButtonVisibility(UICodeSearchButtonVisibility.Always)
                 .BindMultiCaret<CodeInputController>(static c => c.MultiCaret)
                 .BindTabSize<CodeInputController>(static c => c.TabSize)
                 .BindStatusBar<CodeInputController>(static c => c.StatusBar)

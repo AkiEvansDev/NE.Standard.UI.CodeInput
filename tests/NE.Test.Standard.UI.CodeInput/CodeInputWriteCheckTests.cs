@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using DemoApp.CodeInput;
+using NE.Standard.UI.Client;
 using NE.Standard.UI.CodeInput;
 using NE.Standard.UI.Testing;
 using Xunit;
@@ -16,7 +17,7 @@ public sealed class CodeInputWriteCheckTests
     public async Task ATabStopTheBarDoesNotOfferIsRefused()
     {
         await using UITestApp app = UITestApp.Create<CodeInputAppStartup>();
-        (UITestPage page, UITestComponent editor) = await OpenAsync(app);
+        (UITestPage page, UIClientComponent editor) = await OpenAsync(app);
 
         _ = await editor.SetAsync(CodeInputComponent.TabSizeProperty, "0", TestContext.Current.CancellationToken);
         _ = await editor.SetAsync(CodeInputComponent.TabSizeProperty, "9", TestContext.Current.CancellationToken);
@@ -33,7 +34,7 @@ public sealed class CodeInputWriteCheckTests
     public async Task AnEncodingTheBarDoesNotListIsRefused()
     {
         await using UITestApp app = UITestApp.Create<CodeInputAppStartup>();
-        (UITestPage page, UITestComponent editor) = await OpenAsync(app);
+        (UITestPage page, UIClientComponent editor) = await OpenAsync(app);
 
         _ = await editor.SetAsync(CodeInputComponent.EncodingProperty, "ebcdic", TestContext.Current.CancellationToken);
         _ = await editor.SetAsync(CodeInputComponent.EncodingProperty, null, TestContext.Current.CancellationToken);
@@ -49,7 +50,7 @@ public sealed class CodeInputWriteCheckTests
     public async Task ALineEndingIsLfCrLfOrNone()
     {
         await using UITestApp app = UITestApp.Create<CodeInputAppStartup>();
-        (UITestPage page, UITestComponent editor) = await OpenAsync(app);
+        (UITestPage page, UIClientComponent editor) = await OpenAsync(app);
 
         _ = await editor.SetAsync(CodeInputComponent.LineEndingProperty, "cr", TestContext.Current.CancellationToken);
 
@@ -68,7 +69,7 @@ public sealed class CodeInputWriteCheckTests
     public async Task ALanguageTheBarDoesNotListIsRefused()
     {
         await using UITestApp app = UITestApp.Create<CodeInputAppStartup>();
-        (UITestPage page, UITestComponent editor) = await OpenAsync(app);
+        (UITestPage page, UIClientComponent editor) = await OpenAsync(app);
 
         _ = await editor.SetAsync(CodeInputComponent.LanguageProperty, "cobol", TestContext.Current.CancellationToken);
 
@@ -79,7 +80,7 @@ public sealed class CodeInputWriteCheckTests
         Assert.Equal(UICodeLanguages.Python, page.Controller<CodeInputController>().Language);
     }
 
-    private static async Task<(UITestPage Page, UITestComponent Editor)> OpenAsync(UITestApp app)
+    private static async Task<(UITestPage Page, UIClientComponent Editor)> OpenAsync(UITestApp app)
     {
         UITestPage page = await app.OpenAsync(CodeInputDemoView.EditorRoute, cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
 

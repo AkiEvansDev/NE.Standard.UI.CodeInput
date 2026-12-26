@@ -11,6 +11,7 @@ import { CodeEditorEditing } from "./code-editor-editing.ts";
 import { CodeEditorFindReplace } from "./code-editor-find-replace.ts";
 import { CodeEditorFormatBar } from "./code-editor-format-bar.ts";
 import { CodeEditorPictures } from "./code-editor-pictures.ts";
+import type { PendingPictures } from "./code-editor-pictures.ts";
 import { CodeEditorStatusBar } from "./code-editor-status-bar.ts";
 import type { StatusPicker } from "./code-editor-status-bar.ts";
 import { CodeEditorSurface } from "./code-editor-surface.ts";
@@ -65,7 +66,7 @@ export class CodeEditor {
     /** Whether the root wore the framework's read-only mark when last looked at; the mark is what the editor follows. */
     private readOnly: boolean;
 
-    private constructor(root: HTMLElement, context: PluginEngineContext, parts: EditorParts) {
+    private constructor(root: HTMLElement, context: PluginEngineContext, parts: EditorParts, pendingPictures: PendingPictures) {
         this.root = root;
         this.language = LanguageRegistry.normalize(root.getAttribute(LanguageAttribute));
         this.lineNumbers = root.hasAttribute(LineNumbersAttribute);
@@ -97,7 +98,7 @@ export class CodeEditor {
             () => this.language
         );
 
-        this.pictures = new CodeEditorPictures({ root, textarea: parts.textarea }, context, this.surface, this.carets, () => this.language);
+        this.pictures = new CodeEditorPictures({ root, textarea: parts.textarea }, context, this.surface, this.carets, () => this.language, pendingPictures);
         this.formatBar = new CodeEditorFormatBar({ root, textarea: parts.textarea, scroller: parts.scroller, content: parts.content }, context, this.surface, this.carets, () => this.language);
 
         this.findReplace = parts.search === null
@@ -221,7 +222,7 @@ export class CodeEditor {
     }
 
     /** Wires a root the renderer wrote; null when the markup is not the renderer's. */
-    public static create(root: HTMLElement, context: PluginEngineContext): CodeEditor | null {
+    public static create(root: HTMLElement, context: PluginEngineContext, pendingPictures: PendingPictures): CodeEditor | null {
         const textarea = root.querySelector<HTMLTextAreaElement>(`textarea.${TextClass}`);
         const scroller = root.querySelector<HTMLElement>(`.${ScrollerClass}`);
         const content = root.querySelector<HTMLElement>(`.${ContentClass}`);
@@ -242,7 +243,7 @@ export class CodeEditor {
             encoding: statusPicker(root, EncodingAttribute, context.names),
             lineEnding: statusPicker(root, LineEndingAttribute, context.names),
             language: statusPicker(root, LanguageAttribute, context.names)
-        });
+        }, pendingPictures);
     }
 
     public get languageId(): string {
@@ -433,7 +434,7 @@ function searchPanel(root: HTMLElement, names: DomNames): SearchPanelParts | nul
 
     return {
         panel,
-        searchToggle: root.querySelector<HTMLElement>(`[${SearchToggleAttribute}]`),
+        searchToggle: findSearchToggle(root),
         findField,
         replaceField,
         replaceRow,
@@ -443,6 +444,21 @@ function searchPanel(root: HTMLElement, names: DomNames): SearchPanelParts | nul
         wholeWord: panelButton(panel, WholeWordAttribute, names),
         regex: panelButton(panel, RegexAttribute, names)
     };
+}
+
+/** Finds the header search toggle inline on `root`, or in the active field-expand modal header if `ExpandFieldEffect` ran ahead of `CodeEditor`. */
+function findSearchToggle(root: HTMLElement): HTMLElement | null {
+    const inline = root.querySelector<HTMLElement>(`[${SearchToggleAttribute}]`);
+
+    if (inline !== null)
+        return inline;
+
+    const body = root.parentElement;
+
+    if (body !== null && body !== undefined && body.childElementCount === 1 && typeof body.closest === "function" && body.closest("dialog") !== null)
+        return body.previousElementSibling?.querySelector<HTMLElement>(`[${SearchToggleAttribute}]`) ?? null;
+
+    return null;
 }
 
 /** The framework's button inside one of the find panel's parts, which the renderer carries under an attribute each. */

@@ -83,12 +83,12 @@ internal sealed partial class MarkdownController : UIControllerBase
     [UICommand]
     public async Task<UICommandResult> AddPictureAsync(string selection, CancellationToken cancellationToken)
     {
-        UIUploadSelection chosen = await Context.Uploads.GetSelectionAsync(Context.Handle, selection, cancellationToken).ConfigureAwait(false);
+        UIUploadSelection chosen = await Context.Uploads.GetSelectionAsync(selection, cancellationToken).ConfigureAwait(false);
 
         if (chosen.SingleFile is not UIUploadFile file)
             return UICommandResult.Fail("code-demo.markdown.no-picture");
 
-        UIUploadedFile opened = await Context.Uploads.OpenAsync(Context.Handle, file.FileId, cancellationToken: cancellationToken).ConfigureAwait(false);
+        UIUploadedFile opened = await Context.Uploads.OpenAsync(file.FileId, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         await using (opened.ConfigureAwait(false))
         {

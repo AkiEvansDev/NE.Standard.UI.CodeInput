@@ -11,6 +11,7 @@ namespace NE.Standard.UI.CodeInput;
 /// The upload's selection names the placeholder, wherever the reader's edits have moved it meanwhile; one the reader took out is not
 /// put back. A <c>data:</c> address is refused: the picture is the application's to keep, and the text names where it is.
 /// </remarks>
+[UIClientEffect(EffectKind)]
 public sealed class InsertImageEffect : ClientEffect
 {
     /// <summary>The kind this package's image effect travels under.</summary>

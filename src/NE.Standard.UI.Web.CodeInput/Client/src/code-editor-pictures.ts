@@ -36,38 +36,53 @@ type PendingPicture = {
     readonly alive: boolean[];
 };
 
-/** The pictures uploaded and waiting for their command's answer, by selection: page-wide, as the answer's effect is. */
-const awaiting = new Map<string, PendingPicture>();
+/** Runtime-scoped registry of uploaded pictures awaiting their command's `InsertImageEffect` or completion, cleared on engine disposal. */
+export class PendingPictures {
+    private readonly awaiting = new Map<string, PendingPicture>();
 
-/** The answer's `InsertImageEffect`: the picture's address in its placeholder's place. */
-export function insertPicture(selection: string, address: string): void {
-    const pending = awaiting.get(selection);
+    public track(selection: string, pending: PendingPicture): void {
+        for (const [key, entry] of this.awaiting) {
+            if (!entry.owner.connected)
+                this.awaiting.delete(key);
+        }
 
-    if (pending === undefined)
-        return;
+        this.awaiting.set(selection, pending);
+    }
 
-    awaiting.delete(selection);
+    /** The answer's `InsertImageEffect`: the picture's address in its placeholder's place. */
+    public insert(selection: string, address: string): void {
+        const pending = this.awaiting.get(selection);
 
-    // The server refuses one already; a hand-made effect is refused here too, since the text would carry the picture itself.
-    if (isDataAddress(address))
-        pending.owner.remove(pending);
-    else
-        pending.owner.place(pending, address);
-}
+        if (pending === undefined)
+            return;
 
-/** The command has answered, or never ran: a placeholder its answer did not fill is taken out, and a failure says why. */
-export function pictureUploadCompleted(selection: string, context: Pick<EventCompletionContext, "dispatched" | "success" | "error">): void {
-    const pending = awaiting.get(selection);
+        this.awaiting.delete(selection);
 
-    if (pending === undefined)
-        return;
+        // The server refuses one already; a hand-made effect is refused here too, since the text would carry the picture itself.
+        if (isDataAddress(address))
+            pending.owner.remove(pending);
+        else
+            pending.owner.place(pending, address);
+    }
 
-    awaiting.delete(selection);
+    /** The command has answered, or never ran: a placeholder its answer did not fill is taken out, and a failure says why. */
+    public completed(selection: string, context: Pick<EventCompletionContext, "dispatched" | "success" | "error">): void {
+        const pending = this.awaiting.get(selection);
 
-    if (context.success)
-        pending.owner.remove(pending);
-    else
-        pending.owner.fail(pending, context.dispatched && context.error != null && context.error.length > 0 ? { text: context.error } : { key: CoreWords.fileFailed });
+        if (pending === undefined)
+            return;
+
+        this.awaiting.delete(selection);
+
+        if (context.success)
+            pending.owner.remove(pending);
+        else
+            pending.owner.fail(pending, context.dispatched && context.error != null && context.error.length > 0 ? { text: context.error } : { key: CoreWords.fileFailed });
+    }
+
+    public clear(): void {
+        this.awaiting.clear();
+    }
 }
 
 export class CodeEditorPictures {
@@ -77,14 +92,20 @@ export class CodeEditorPictures {
     private readonly surface: CodeEditorSurface;
     private readonly carets: CodeEditorCarets;
     private readonly getLanguage: () => string;
+    private readonly pendingPictures: PendingPictures;
 
-    public constructor(parts: PicturesParts, context: PicturesContext, surface: CodeEditorSurface, carets: CodeEditorCarets, getLanguage: () => string) {
+    public constructor(parts: PicturesParts, context: PicturesContext, surface: CodeEditorSurface, carets: CodeEditorCarets, getLanguage: () => string, pendingPictures: PendingPictures) {
         this.root = parts.root;
         this.textarea = parts.textarea;
         this.context = context;
         this.surface = surface;
         this.carets = carets;
         this.getLanguage = getLanguage;
+        this.pendingPictures = pendingPictures;
+    }
+
+    public get connected(): boolean {
+        return this.root.isConnected;
     }
 
     /** Only a Markdown text with a command to answer takes a picture, and only while the reader may edit it. */
@@ -207,12 +228,7 @@ export class CodeEditorPictures {
         if (!this.root.isConnected)
             return;
 
-        for (const [key, entry] of awaiting) {
-            if (!entry.owner.root.isConnected)
-                awaiting.delete(key);
-        }
-
-        awaiting.set(selection, pending);
+        this.pendingPictures.track(selection, pending);
 
         const detail: PictureUploadDetail = { keys: [selection, file.name] };
 

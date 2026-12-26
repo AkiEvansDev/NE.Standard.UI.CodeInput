@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using NE.Standard.UI.Abstractions.Styling;
 using NE.Standard.UI.CodeInput;
+using NE.Standard.UI.Primitives.Json;
 using NE.Standard.UI.Web.Abstractions.Html;
 using NE.Standard.UI.Web.Abstractions.Rendering;
 using NE.Standard.UI.Web.Abstractions.Theming;
@@ -43,6 +44,7 @@ public sealed class MarkdownDisplayComponentRenderer : WebComponentRendererBase
         _ = root.Class(WebClassNames.ContentText);
 
         RenderTooltip(context, root);
+        RenderAccessibleName(context, root);
 
         _ = RenderProperty<string?>(context, root, MarkdownDisplayComponent.TextProperty, static (target, value) => _ = target.Attribute(SourceAttribute, value ?? string.Empty), [WebDomOperation.Attribute(SourceAttribute, converter: WebDomConverters.EmptyText, convertsNull: true)]);
 
@@ -53,20 +55,20 @@ public sealed class MarkdownDisplayComponentRenderer : WebComponentRendererBase
         if (!string.IsNullOrEmpty(ReadRenderValue<string?>(context, MarkdownDisplayComponent.TextProperty, null)))
             _ = root.Attribute(WebAttributes.AwaitsDraw);
 
-        RenderStyles(context, root);
+        RenderStyles(context, root, StylesAttribute);
         RenderImageSources(context, root);
 
         _ = root.Element("div", body => _ = body.Class($"{ClassName}__body"));
     }
 
-    // Render-time only: the styles are how the display is built, so a pushed document is drawn in the same ones.
-    private static void RenderStyles(WebRenderContext context, IHtmlElementBuilder root)
+    /// <summary>Writes the <see cref="IMarkdownStyledComponent"/> mark and span styles onto <paramref name="root"/> under <paramref name="attributeName"/>.</summary>
+    internal static void RenderStyles(WebRenderContext context, IHtmlElementBuilder root, string attributeName)
     {
-        IReadOnlyList<UIMarkdownMarkStyle> marks = ReadRenderValue<IReadOnlyList<UIMarkdownMarkStyle>?>(context, MarkdownDisplayComponent.MarkStylesProperty, null) ?? [];
-        IReadOnlyList<UIMarkdownSpanStyle> spans = ReadRenderValue<IReadOnlyList<UIMarkdownSpanStyle>?>(context, MarkdownDisplayComponent.SpanStylesProperty, null) ?? [];
+        IReadOnlyList<UIMarkdownMarkStyle> marks = ReadRenderValue<IReadOnlyList<UIMarkdownMarkStyle>?>(context, IMarkdownStyledComponent.MarkStylesProperty, null) ?? [];
+        IReadOnlyList<UIMarkdownSpanStyle> spans = ReadRenderValue<IReadOnlyList<UIMarkdownSpanStyle>?>(context, IMarkdownStyledComponent.SpanStylesProperty, null) ?? [];
 
         if (SerializeStyles(marks, spans) is string json)
-            _ = root.Attribute(StylesAttribute, json);
+            _ = root.Attribute(attributeName, json);
     }
 
     /// <summary>Serializes mark and span styles into the wire JSON shared by Markdown displays and code inputs.</summary>
@@ -84,7 +86,7 @@ public sealed class MarkdownDisplayComponentRenderer : WebComponentRendererBase
         for (var i = 0; i < spans.Count; i++)
             spanModels.Add(new SpanModel(spans[i].Open, spans[i].Close, Declarations(spans[i].Style)));
 
-        return JsonSerializer.Serialize(new StylesModel(markCss, spanModels), WebWireJson.Options);
+        return JsonSerializer.Serialize(new StylesModel(markCss, spanModels), UIWireJson.Options);
     }
 
     // The client's names for the runs, as its inline tree types them (markdown-inlines.ts).
@@ -125,7 +127,7 @@ public sealed class MarkdownDisplayComponentRenderer : WebComponentRendererBase
         IReadOnlyList<string> sources = ReadRenderValue<IReadOnlyList<string>?>(context, MarkdownDisplayComponent.ImageSourcesProperty, null) ?? [];
 
         if (sources.Count > 0)
-            _ = root.Attribute(ImageSourcesAttribute, JsonSerializer.Serialize(sources, WebWireJson.Options));
+            _ = root.Attribute(ImageSourcesAttribute, JsonSerializer.Serialize(sources, UIWireJson.Options));
     }
 
     private sealed record StylesModel(IReadOnlyDictionary<string, string> Marks, IReadOnlyList<SpanModel> Spans);

@@ -169,10 +169,10 @@
 
         > .ui-button,
         > .ui-flyout > .ui-flyout__anchor > .ui-button {
-            --ui-glyph-box: @ui-button-height-sm;
+            --ui-glyph-box: @ui-control-height-sm;
             --ui-glyph-size: @ui-glyph-md;
             --ui-glyph-inset: 0px;
-            .ui-responsive-property(min-height, --ui-min-height, @ui-button-height-sm);
+            .ui-responsive-property(min-height, --ui-min-height, @ui-control-height-sm);
             .ui-responsive-property(padding, --ui-padding, 0.1875rem);
 
             &[data-ui-text-title] {
@@ -181,7 +181,7 @@
             }
 
             &:is([data-ui-text-icon]:not([data-ui-text-title], [data-ui-text-description]), .ui-theme-switcher) {
-                .ui-responsive-floor(min-width, --ui-min-width, @ui-button-height-sm, --ui-width);
+                .ui-responsive-floor(min-width, --ui-min-width, @ui-control-height-sm, --ui-width);
             }
 
             &[data-ui-text-icon]:not([data-ui-text-title], [data-ui-text-description]) .ui-text__icon:not(.ui-icon-size--small, .ui-icon-size--medium, .ui-icon-size--large),
@@ -473,7 +473,7 @@
 
     .ui-code-match--current {
         background: color-mix(in srgb, var(--ui-color-primary) 32%, transparent);
-        box-shadow: 0 0 0 1px var(--ui-color-primary);
+        box-shadow: 0 0 0 1px var(--ui-mark-selected);
     }
 
 // While a caret stands in the virtual space past a short line's end, every caret and selection is drawn on the layer, since the
@@ -594,14 +594,14 @@
     // The replace row's field stands under the find one, clear of the chevron; the switches sit under both, at the left of that column.
     .ui-code-input__search-row--replace,
     .ui-code-input__search-row--options {
-        padding-left: calc(@ui-button-height-sm + @ui-space-1);
+        padding-left: calc(@ui-control-height-sm + @ui-space-1);
     }
 
     // The cross's place, which the replace row has nothing under: this keeps both fields the same width, with the replace
     // buttons under the arrows among the matches.
     .ui-code-input__search-row--replace::after {
         content: "";
-        flex: 0 0 @ui-button-height-sm;
+        flex: 0 0 @ui-control-height-sm;
     }
 
     .ui-code-input.ui-readonly .ui-code-input__search-row--options {

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using NE.Standard.UI.Abstractions.Binding.Properties;
-using NE.Standard.UI.Abstractions.Interaction;
 using NE.Standard.UI.Abstractions.Styling;
 using NE.Standard.UI.Authoring.BuiltIns;
 using NE.Standard.UI.Authoring.Components;
@@ -13,7 +12,6 @@ using NE.Standard.UI.Components.Foundation.Inputs;
 using NE.Standard.UI.Primitives.Annotations;
 using NE.Standard.UI.Primitives.Binding;
 using NE.Standard.UI.Primitives.Constants;
-using NE.Standard.UI.Primitives.Interaction;
 using NE.Standard.UI.Primitives.Styling;
 
 namespace NE.Standard.UI.CodeInput;
@@ -35,16 +33,15 @@ namespace NE.Standard.UI.CodeInput;
 [UIComponentPropertyBlock(typeof(ITextLengthComponent))]
 [UIComponentPropertyBlock(typeof(IRenamableItemsComponent))]
 [UIComponentPropertyBlock(typeof(IRenamableComponent))]
+[UIComponentPropertyBlock(typeof(IMarkdownStyledComponent))]
 [UIComponentPropertyDefault(nameof(IFieldInputComponent.Appearance), nameof(DefaultAppearance))]
 [UIComponentPropertyDefault(nameof(IFieldInputComponent.TitlePlacement), nameof(DefaultTitlePlacement))]
-public abstract partial class CodeInputComponent<T> : InputComponentBase<T, string?>, IBorderedComponent, IFieldInputComponent, ICopyableInputComponent, IExpandableInputComponent, IPlaceholderInputComponent, IDebounceInputComponent, IFileAcceptComponent, ITextLengthComponent, IRenamableItemsComponent, IRenamableComponent, IFormSubmittingComponent, ICaretFieldComponent, IClientWriteCheckComponent
+public abstract partial class CodeInputComponent<T> : InputComponentBase<T, string?>, IBorderedComponent, IFieldInputComponent, ICopyableInputComponent, IExpandableInputComponent, IPlaceholderInputComponent, IDebounceInputComponent, IFileAcceptComponent, ITextLengthComponent, IRenamableItemsComponent, IRenamableComponent, IMarkdownStyledComponent, IFormSubmittingComponent, ICaretFieldComponent, IClientWriteCheckComponent
     where T : CodeInputComponent<T>, IUIComponentDefinition
 {
     private const UIInputAppearance DefaultAppearance = UIInputAppearance.Filled;
     private const UIInputTitlePlacement DefaultTitlePlacement = UIInputTitlePlacement.Inside;
 
-    private readonly List<UIMarkdownMarkStyle> _markStyles = [];
-    private readonly List<UIMarkdownSpanStyle> _spanStyles = [];
     private readonly List<UICodeCompletion> _completionItems = [];
     private readonly List<string> _completionTriggers = [];
 
@@ -167,15 +164,9 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     public bool? Search { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the header row includes a compact toggle button for the find/replace panel on touch and hoverless devices.
-    /// </summary>
-    [UIComponentProperty(DefaultValue = false, GenerateSetter = false)]
-    public bool? ShowSearchButton { get; set; }
-
-    /// <summary>
     /// Gets or sets which devices show the caption-row find/replace toggle button.
     /// </summary>
-    [UIComponentProperty(DefaultValue = UICodeSearchButtonVisibility.Hidden, GenerateSetter = false)]
+    [UIComponentProperty(DefaultValue = UICodeSearchButtonVisibility.Hidden)]
     public UICodeSearchButtonVisibility? SearchButtonVisibility { get; set; }
 
     /// <summary>
@@ -216,21 +207,6 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     /// <remarks>Render-time only, as <see cref="CompletionItems"/>.</remarks>
     [UIComponentProperty(IsBindable = false, GenerateSetter = false, DefaultValue = null)]
     public IReadOnlyList<string> CompletionTriggers => _completionTriggers;
-
-    /// <summary>
-    /// Gets the styles Markdown's own runs are drawn in when the field highlights Markdown, set by <see cref="SetMarkStyle"/>.
-    /// </summary>
-    /// <remarks>Render-time only: the styles are how the field is built.</remarks>
-    [UIComponentProperty(IsBindable = false, GenerateSetter = false, DefaultValue = null)]
-    public IReadOnlyList<UIMarkdownMarkStyle> MarkStyles => _markStyles;
-
-    /// <summary>
-    /// Gets the author's own runs and their styles, added by <see cref="AddSpanStyle(string, string?, UIMarkdownTextStyle)"/> or
-    /// <see cref="AddTokenStyle"/>.
-    /// </summary>
-    /// <remarks>Render-time only, as <see cref="MarkStyles"/>.</remarks>
-    [UIComponentProperty(IsBindable = false, GenerateSetter = false, DefaultValue = null)]
-    public IReadOnlyList<UIMarkdownSpanStyle> SpanStyles => _spanStyles;
 
     /// <summary>
     /// Gets or sets how many spaces a tab stop is, and what the Tab key inserts. Two-way: the status bar's picker writes the choice back.
@@ -287,10 +263,6 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
     public bool? ExpandedSearch { get; set; }
 
-    /// <summary>Gets or sets whether the header search toggle button is shown while expanded in the modal dialog; unset, keeps <see cref="ShowSearchButton"/>.</summary>
-    [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
-    public bool? ExpandedShowSearchButton { get; set; }
-
     /// <summary>Gets or sets which devices show the header search toggle button while expanded in the modal dialog; unset, keeps <see cref="SearchButtonVisibility"/>.</summary>
     [UIComponentProperty(IsBindable = false, DefaultValue = null, GenerateSetter = false)]
     public UICodeSearchButtonVisibility? ExpandedSearchButtonVisibility { get; set; }
@@ -345,49 +317,8 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
     /// <summary>
     /// Shows the compact find/replace toggle button in the header row on touch and hoverless devices.
     /// </summary>
-    public T SetShowSearchButton()
-        => SetShowSearchButton(UICodeSearchButtonVisibility.Touch);
-
-    /// <summary>Sets <see cref="ShowSearchButton"/>.</summary>
-    public T SetShowSearchButton(bool? value)
-    {
-        RemoveNonOptionalBinding(ShowSearchButtonProperty);
-        RemoveNonOptionalBinding(SearchButtonVisibilityProperty);
-        ShowSearchButton = value;
-        SearchButtonVisibility = value switch
-        {
-            true => UICodeSearchButtonVisibility.Touch,
-            false => UICodeSearchButtonVisibility.Hidden,
-            null => null
-        };
-        return Self;
-    }
-
-    /// <summary>Sets when the header find/replace toggle button is shown (<see cref="UICodeSearchButtonVisibility"/>).</summary>
-    public T SetShowSearchButton(UICodeSearchButtonVisibility visibility)
-    {
-        RemoveNonOptionalBinding(ShowSearchButtonProperty);
-        RemoveNonOptionalBinding(SearchButtonVisibilityProperty);
-        ShowSearchButton = visibility != UICodeSearchButtonVisibility.Hidden;
-        SearchButtonVisibility = visibility;
-        return Self;
-    }
-
-    /// <summary>Sets <see cref="SearchButtonVisibility"/>.</summary>
-    public T SetSearchButtonVisibility(UICodeSearchButtonVisibility? value)
-    {
-        RemoveNonOptionalBinding(ShowSearchButtonProperty);
-        RemoveNonOptionalBinding(SearchButtonVisibilityProperty);
-        SearchButtonVisibility = value;
-        ShowSearchButton = value switch
-        {
-            UICodeSearchButtonVisibility.Touch or UICodeSearchButtonVisibility.Always => true,
-            UICodeSearchButtonVisibility.Hidden => false,
-            null => null,
-            _ => throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown search button visibility.")
-        };
-        return Self;
-    }
+    public T SetSearchButtonVisibility()
+        => SetSearchButtonVisibility(UICodeSearchButtonVisibility.Touch);
 
     /// <summary>
     /// Wraps long lines at the field's edge.
@@ -422,39 +353,6 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
 
         return Self;
     }
-
-    /// <summary>
-    /// Draws one of Markdown's own runs — <c>**strong**</c>, <c>*emphasis*</c>, … — in a style; a mark styled again takes the new one.
-    /// </summary>
-    public T SetMarkStyle(UIMarkdownMark mark, UIMarkdownTextStyle style)
-    {
-        MarkdownStyleList.SetMarkStyle(_markStyles, mark, style);
-        return Self;
-    }
-
-    /// <summary>
-    /// Draws the words from <paramref name="open"/> to the next <paramref name="close"/> on a line in a style, the marks included —
-    /// <c>AddSpanStyle("\"", "\"", style)</c> for quoted speech, or an empty <paramref name="close"/> for a standalone token.
-    /// An opening mark with a closing mark that is never reached on the line styles nothing.
-    /// </summary>
-    public T AddSpanStyle(string open, string? close, UIMarkdownTextStyle style)
-        => AddSpanStyle(new UIMarkdownSpanStyle { Open = open, Close = close ?? string.Empty, Style = style });
-
-    /// <summary>
-    /// Adds an author's own run as it stands; one opening mark opens one run only.
-    /// </summary>
-    public T AddSpanStyle(UIMarkdownSpanStyle span)
-    {
-        MarkdownStyleList.AddSpanStyle(_spanStyles, span, "Code input", Id);
-        return Self;
-    }
-
-    /// <summary>
-    /// Draws every occurrence of <paramref name="literal"/> outside code in <paramref name="style"/> — a standalone marker such as
-    /// <c>&lt;START&gt;</c>.
-    /// </summary>
-    public T AddTokenStyle(string literal, UIMarkdownTextStyle style)
-        => AddSpanStyle(new UIMarkdownSpanStyle { Open = literal, Close = string.Empty, Style = style });
 
     /// <summary>
     /// Adds an inline completion item offered by the field.
@@ -515,47 +413,6 @@ public abstract partial class CodeInputComponent<T> : InputComponentBase<T, stri
         return Self;
     }
 
-    /// <summary>
-    /// Registers a command invoked after an inline rename wrote the code field's new title back.
-    /// </summary>
-    public T OnRename(string command)
-        => OnRename(command, []);
-
-    /// <summary>
-    /// Registers a command invoked after an inline rename wrote the code field's new title back, with UI action arguments.
-    /// </summary>
-    public T OnRename(string command, params KeyValuePair<string, UIActionArgument>[] arguments)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(command);
-        ArgumentNullException.ThrowIfNull(arguments);
-
-        return On(EventNames.Rename, command, arguments);
-    }
-
-    /// <summary>
-    /// Registers a command invoked after an inline rename wrote the code field's new title back, with literal argument values.
-    /// </summary>
-    public T OnRenameLiteral(string command, params KeyValuePair<string, object?>[] arguments)
-        => OnRename(command, UIActionArgument.Literals(arguments));
-
-    /// <summary>
-    /// Registers a command invoked after an inline rename wrote the code field's new title back, passing the enclosing row's item as an argument.
-    /// </summary>
-    public T OnRenameWithItem(string command, string argumentName = "item")
-        => OnRename(command, UIAction.ArgCurrentItem(argumentName));
-
-    /// <summary>
-    /// Registers a command invoked after an inline rename wrote the code field's new title back, passing the enclosing row's key as an argument.
-    /// </summary>
-    public T OnRenameWithItemKey(string command, string argumentName = "id")
-        => OnRename(command, UIAction.ArgCurrentItemKey(argumentName));
-
-    /// <summary>
-    /// Registers a command invoked after an inline rename wrote the code field's new title back, with an argument derived from the specified <paramref name="argumentKind"/>.
-    /// </summary>
-    public T OnRenameWith(string command, string argumentName, UIActionArgumentKind argumentKind)
-        => OnRename(command, UIAction.ArgCurrent(argumentKind, argumentName));
-
     /// <summary>Its save submits its form, so an <c>OnSubmit</c> value goes before the command (<c>code-input.ts</c> registers it so).</summary>
     public bool SubmitsForm(string eventName)
         => eventName == CodeInputEvents.Save;
@@ -583,7 +440,7 @@ public sealed class CodeInputComponent(string? id = null) : CodeInputComponent<C
 /// <summary>
 /// Configures how a <see cref="CodeInputComponent"/> presents itself when expanded into a full-height modal dialog.
 /// </summary>
-public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpandedCodeInputBuilder>
+public sealed class UIExpandedCodeInputBuilder : UIExpandedFieldBuilderBase<UIExpandedCodeInputBuilder>
 {
     private readonly CodeInputTarget _target;
 
@@ -593,13 +450,14 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         Action<bool> setWrapLines,
         Action<bool> setScrollFade,
         Action<bool> setSearch,
-        Action<UICodeSearchButtonVisibility> setShowSearchButton,
+        Action<UICodeSearchButtonVisibility> setSearchButtonVisibility,
         Action<bool> setMultiCaret,
         Action<bool> setCompletions,
         Action<bool> setStatusBar,
         Action<bool> setFormatBar)
+        : base(expandable)
     {
-        _target = new CodeInputTarget(expandable, setLineNumbers, setWrapLines, setScrollFade, setSearch, setShowSearchButton, setMultiCaret, setCompletions, setStatusBar, setFormatBar);
+        _target = new CodeInputTarget(setLineNumbers, setWrapLines, setScrollFade, setSearch, setSearchButtonVisibility, setMultiCaret, setCompletions, setStatusBar, setFormatBar);
     }
 
     internal static UIExpandedCodeInputBuilder Create<T>(CodeInputComponent<T> target)
@@ -610,43 +468,11 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
             value => target.ExpandedWrapLines = value,
             value => target.ExpandedScrollFade = value,
             value => target.ExpandedSearch = value,
-            visibility =>
-            {
-                target.ExpandedShowSearchButton = visibility != UICodeSearchButtonVisibility.Hidden;
-                target.ExpandedSearchButtonVisibility = visibility;
-            },
+            visibility => target.ExpandedSearchButtonVisibility = visibility,
             value => target.ExpandedMultiCaret = value,
             value => target.ExpandedCompletions = value,
             value => target.ExpandedStatusBar = value,
             value => target.ExpandedFormatBar = value);
-
-    /// <inheritdoc/>
-    public UIExpandedCodeInputBuilder SetShowButton(bool showButton = true)
-    {
-        _target.Expandable.ShowExpandButton = showButton;
-        return this;
-    }
-
-    /// <inheritdoc/>
-    public UIExpandedCodeInputBuilder SetWidth(UILayoutLength width)
-    {
-        _target.Expandable.ExpandedWidth = width;
-        return this;
-    }
-
-    /// <inheritdoc/>
-    public UIExpandedCodeInputBuilder SetWidth(UIResponsive<UILayoutLength> width)
-    {
-        _target.Expandable.ExpandedWidth = width;
-        return this;
-    }
-
-    /// <inheritdoc/>
-    public UIExpandedCodeInputBuilder SetAppearance(UIInputAppearance appearance)
-    {
-        _target.Expandable.ExpandedAppearance = appearance;
-        return this;
-    }
 
     /// <summary>Sets whether line numbers stand beside every line while expanded.</summary>
     public UIExpandedCodeInputBuilder SetLineNumbers(bool lineNumbers = true)
@@ -676,14 +502,10 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
         return this;
     }
 
-    /// <summary>Sets whether the header find/replace toggle button is shown on touch and hoverless devices while expanded.</summary>
-    public UIExpandedCodeInputBuilder SetShowSearchButton(bool showSearchButton = true)
-        => SetShowSearchButton(showSearchButton ? UICodeSearchButtonVisibility.Touch : UICodeSearchButtonVisibility.Hidden);
-
     /// <summary>Sets which devices show the header find/replace toggle button while expanded.</summary>
-    public UIExpandedCodeInputBuilder SetShowSearchButton(UICodeSearchButtonVisibility visibility)
+    public UIExpandedCodeInputBuilder SetSearchButtonVisibility(UICodeSearchButtonVisibility visibility = UICodeSearchButtonVisibility.Touch)
     {
-        _target.SetShowSearchButton(visibility);
+        _target.SetSearchButtonVisibility(visibility);
         return this;
     }
 
@@ -716,12 +538,11 @@ public sealed class UIExpandedCodeInputBuilder : IUIExpandedFieldBuilder<UIExpan
     }
 
     private sealed record CodeInputTarget(
-        IExpandableInputComponent Expandable,
         Action<bool> SetLineNumbers,
         Action<bool> SetWrapLines,
         Action<bool> SetScrollFade,
         Action<bool> SetSearch,
-        Action<UICodeSearchButtonVisibility> SetShowSearchButton,
+        Action<UICodeSearchButtonVisibility> SetSearchButtonVisibility,
         Action<bool> SetMultiCaret,
         Action<bool> SetCompletions,
         Action<bool> SetStatusBar,

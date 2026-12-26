@@ -10,11 +10,12 @@ namespace NE.Standard.UI.CodeInput;
 /// A Markdown document shown as formatted text: headings, lists, quotes, tables, links, images and code blocks. Raw HTML renders as
 /// text, a link is kept only when its address is safe, and a picture only from where the display takes one (<see cref="ImageSources"/>).
 /// </summary>
-public abstract partial class MarkdownDisplayComponent<T>(string? id = null) : VisualComponentBase<T>(id)
+[UIComponentPropertyBlock(typeof(ITooltipComponent))]
+[UIComponentPropertyBlock(typeof(IAccessibleNameComponent))]
+[UIComponentPropertyBlock(typeof(IMarkdownStyledComponent))]
+public abstract partial class MarkdownDisplayComponent<T>(string? id = null) : VisualComponentBase<T>(id), ITooltipComponent, IAccessibleNameComponent, IMarkdownStyledComponent
     where T : MarkdownDisplayComponent<T>, IUIComponentDefinition
 {
-    private readonly List<UIMarkdownMarkStyle> _markStyles = [];
-    private readonly List<UIMarkdownSpanStyle> _spanStyles = [];
     private readonly List<string> _imageSources = [];
 
     /// <summary>
@@ -31,60 +32,12 @@ public abstract partial class MarkdownDisplayComponent<T>(string? id = null) : V
     public bool? LineBreaks { get; set; }
 
     /// <summary>
-    /// Gets the styles Markdown's own runs are drawn in, set by <see cref="SetMarkStyle"/>.
-    /// </summary>
-    /// <remarks>Render-time only: the styles are how the display is built.</remarks>
-    [UIComponentProperty(IsBindable = false, GenerateSetter = false, DefaultValue = null)]
-    public IReadOnlyList<UIMarkdownMarkStyle> MarkStyles => _markStyles;
-
-    /// <summary>
-    /// Gets the author's own runs and their styles, added by <see cref="AddSpanStyle(string, string?, UIMarkdownTextStyle)"/> or
-    /// <see cref="AddTokenStyle"/>.
-    /// </summary>
-    /// <remarks>Render-time only, as <see cref="MarkStyles"/>.</remarks>
-    [UIComponentProperty(IsBindable = false, GenerateSetter = false, DefaultValue = null)]
-    public IReadOnlyList<UIMarkdownSpanStyle> SpanStyles => _spanStyles;
-
-    /// <summary>
     /// Gets where the display fetches a picture from besides an image <c>data:</c> address and the framework's content route, added by
     /// <see cref="AddImageSource"/>; a picture from anywhere else shows as its words.
     /// </summary>
-    /// <remarks>Render-time only, as <see cref="MarkStyles"/>.</remarks>
+    /// <remarks>Render-time only, as <see cref="IMarkdownStyledComponent.MarkStyles"/>.</remarks>
     [UIComponentProperty(IsBindable = false, GenerateSetter = false, DefaultValue = null)]
     public IReadOnlyList<string> ImageSources => _imageSources;
-
-    /// <summary>
-    /// Draws one of Markdown's own runs — <c>**strong**</c>, <c>*emphasis*</c>, … — in a style; a mark styled again takes the new one.
-    /// </summary>
-    public T SetMarkStyle(UIMarkdownMark mark, UIMarkdownTextStyle style)
-    {
-        MarkdownStyleList.SetMarkStyle(_markStyles, mark, style);
-        return Self;
-    }
-
-    /// <summary>
-    /// Draws the words from <paramref name="open"/> to the next <paramref name="close"/> in a style, the marks included —
-    /// <c>AddSpanStyle("\"", "\"", style)</c> for quoted speech, or an empty <paramref name="close"/> for a standalone token.
-    /// An opening mark with a closing mark that is never reached styles nothing.
-    /// </summary>
-    public T AddSpanStyle(string open, string? close, UIMarkdownTextStyle style)
-        => AddSpanStyle(new UIMarkdownSpanStyle { Open = open, Close = close ?? string.Empty, Style = style });
-
-    /// <summary>
-    /// Adds an author's own run as it stands; one opening mark opens one run only.
-    /// </summary>
-    public T AddSpanStyle(UIMarkdownSpanStyle span)
-    {
-        MarkdownStyleList.AddSpanStyle(_spanStyles, span, "Markdown display", Id);
-        return Self;
-    }
-
-    /// <summary>
-    /// Draws every occurrence of <paramref name="literal"/> outside code in <paramref name="style"/> — a standalone marker such as
-    /// <c>&lt;START&gt;</c>.
-    /// </summary>
-    public T AddTokenStyle(string literal, UIMarkdownTextStyle style)
-        => AddSpanStyle(new UIMarkdownSpanStyle { Open = literal, Close = string.Empty, Style = style });
 
     /// <summary>
     /// Lets the display fetch pictures from under <paramref name="source"/>: an origin (<c>https://cdn.example.com</c>), an address

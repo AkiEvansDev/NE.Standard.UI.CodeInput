@@ -47,7 +47,7 @@ new CodeInputComponent()
 | `LineEnding` | The line break the value is sent with (`UICodeLineEndings`): unset keeps whatever the value came with, which is what the bar shows; a choice converts the text immediately. |
 | `Rows` | The number of visible text rows the field starts at; `Height` or `Fill` overrides it. |
 | `Search` | Whether Ctrl+F and Ctrl+H open find and replace (on by default; Find also works on read-only editors while keeping Replace disabled). |
-| `ShowSearchButton`, `SearchButtonVisibility` | Places a compact `16 × 16 px` find-panel toggle button on the caption line before the expand button on touch and hoverless devices (`SetShowSearchButton()`, `UICodeSearchButtonVisibility.Touch`), or on every device (`SetShowSearchButton(UICodeSearchButtonVisibility.Always)`); off by default (`Hidden`), requires `Search`. |
+| `SearchButtonVisibility` | Places a compact `16 × 16 px` find-panel toggle button on the caption line before the expand button on touch and hoverless devices (`SetSearchButtonVisibility()`, `UICodeSearchButtonVisibility.Touch`), or on every device (`SetSearchButtonVisibility(UICodeSearchButtonVisibility.Always)`); off by default (`Hidden`), requires `Search`. |
 | `MultiCaret` | Whether the field takes more than one caret — see *Several carets* (on by default). |
 | `Completions` | Whether Ctrl+Space and typing open a completion list — see *Completions* (on by default). |
 | `CompletionsSource` | The URL of a JSON file of completion items and trigger characters the client loads once — see *Completions*. |
@@ -62,7 +62,7 @@ new CodeInputComponent()
 
 `Value`, `IsReadOnly`, `Placeholder`, `Appearance`, `TitlePlacement`, the header's title, icon, badge, inline title rename (`.Editable(...)`, `SetRenamable` + `BindRenamedTitle` + `OnRename`) and `SetHeaderAction`/`SetHeaderActions` (compact arbitrary buttons placed beside the rename trigger and separated by a vertical hairline from system `[Search]` / `[Expand]` controls — and promoted into the `SetExpandable` modal header as `[Rename] [HeaderAction] | [Search] [Close]` — supporting semantic colors such as `SetIconColor(UIThemeColor.Danger)` without lifting the title or pushing the field down), validation and
 borders come from the framework's field — except that the editor starts as `Filled` with card-grade `12 px` corners, a `1 px` border, and `UIInputTitlePlacement.Inside` (drawing its title, badge, search/expand buttons and header actions inside an integrated top header band with no divider line). `SetTitlePlacement(UIInputTitlePlacement.Top)` moves the caption row above the box when standing in a form beside top-captioned fields, and `SetAppearance(UIInputAppearance.Ghost)` opts into a borderless surface.
-`SetExpandable(expand => expand.SetLineNumbers(true).SetStatusBar(true).SetSearch(true))` adds a compact `⤢` expand trigger on the caption band (or `SetShowButton(false)` to drive opening from an external control via `new ExpandFieldEffect(editor)`) that promotes the same live editor — keeping its caret, selection, undo stack and bindings — into a full-height modal dialog with its own `LineNumbers`, `WrapLines`, `ScrollFade`, `StatusBar`, `FormatBar`, `Search`, `ShowSearchButton`, `MultiCaret`, `Completions`, `Appearance` and dialog `Width`.
+`SetExpandable(expand => expand.SetLineNumbers(true).SetStatusBar(true).SetSearch(true))` adds a compact `⤢` expand trigger on the caption band (or `SetShowButton(false)` to drive opening from an external control via `new ExpandFieldEffect(editor)`) that promotes the same live editor — keeping its caret, selection, undo stack and bindings — into a full-height modal dialog with its own `LineNumbers`, `WrapLines`, `ScrollFade`, `StatusBar`, `FormatBar`, `Search`, `SearchButtonVisibility`, `MultiCaret`, `Completions`, `Appearance` and dialog `Width`.
 
 Editing is the browser's own `<textarea>` — typing, selection, input methods and the clipboard behave as they
 do everywhere else — with the highlighted text drawn underneath it. Undo and redo (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z) are the
@@ -209,7 +209,7 @@ standing under one of the arrows; and, under both, the three switches — match 
 with the match count at the far end of that row, where what it says never sets the panel's width. The switches are drawn as
 marks, and a screen reader hears the words of their tooltips as their names.
 
-Ctrl+F opens the panel (as does the caption-line toggle added by `SetShowSearchButton()` on touch devices, or on every device with `SetShowSearchButton(UICodeSearchButtonVisibility.Always)`), Ctrl+H opens it with the replace row out, and the row stays as the reader left it between
+Ctrl+F opens the panel (as does the caption-line toggle added by `SetSearchButtonVisibility()` on touch devices, or on every device with `SetSearchButtonVisibility(UICodeSearchButtonVisibility.Always)`), Ctrl+H opens it with the replace row out, and the row stays as the reader left it between
 openings. Enter and Shift+Enter step through the matches; in the replace field Enter replaces the match the reader is
 on and Ctrl+Enter replaces every one. A read-only field shows neither the replace row nor the chevron that folds it
 out. The panel's words translate through the application's localization source under the `ui.code.*` keys, exactly as

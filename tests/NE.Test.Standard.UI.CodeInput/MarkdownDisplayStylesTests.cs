@@ -138,7 +138,7 @@ public sealed class MarkdownDisplayStylesTests
             .SetMarkStyle(UIMarkdownMark.Strong, new UIMarkdownTextStyle { Italic = true })
             .SetMarkStyle(UIMarkdownMark.Strong, bold);
 
-        Assert.Same(bold, Assert.Single(display.MarkStyles).Style);
+        Assert.Same(bold, Assert.Single(display.MarkStyles!).Style);
     }
 
     [Fact]

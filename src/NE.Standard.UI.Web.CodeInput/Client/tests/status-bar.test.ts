@@ -12,7 +12,7 @@ function setUp(focusInBar: boolean): { readonly bar: CodeEditorStatusBar; readon
     const textarea = { focus: () => { focused = true; } };
     const root = { getAttribute: () => null };
     const values: ValueReading = { read: () => null, hold: () => {}, release: () => {}, write: () => false, whenSettled: () => Promise.resolve(), isRefused: () => false };
-    const properties: PropertyWriting = { set: () => true };
+    const properties: PropertyWriting = { set: () => true, onChange: () => () => {} };
 
     Object.defineProperty(globalThis, "document", { value: { activeElement: focusInBar ? picker : null }, configurable: true });
 

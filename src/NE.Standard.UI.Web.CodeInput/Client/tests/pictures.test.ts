@@ -5,7 +5,7 @@ import type { ValidationWords } from "ne-standard-ui";
 
 import type { CodeEditorCarets } from "../src/code-editor-carets.ts";
 import { CoreWords, ImageUploadEvent, ImagesAttribute } from "../src/code-editor-dom.ts";
-import { CodeEditorPictures, insertPicture, pictureUploadCompleted } from "../src/code-editor-pictures.ts";
+import { CodeEditorPictures, PendingPictures } from "../src/code-editor-pictures.ts";
 import type { PictureUploadDetail } from "../src/code-editor-pictures.ts";
 import type { CodeEditorSurface } from "../src/code-editor-surface.ts";
 import type { Change } from "../src/history.ts";
@@ -88,12 +88,14 @@ function setUp(options: { language?: string; maxSize?: number; accept?: string; 
 
     Object.defineProperty(globalThis, "document", { value: { activeElement: textarea }, configurable: true });
 
+    const pending = new PendingPictures();
     const pictures = new CodeEditorPictures(
         { root: root as unknown as HTMLElement, textarea: textarea as unknown as HTMLTextAreaElement },
         context as unknown as ConstructorParameters<typeof CodeEditorPictures>[1],
         surface as unknown as CodeEditorSurface,
         carets as unknown as CodeEditorCarets,
-        () => options.language ?? "markdown"
+        () => options.language ?? "markdown",
+        pending
     );
 
     const paste = (files: File[], text = ""): boolean => {
@@ -110,7 +112,18 @@ function setUp(options: { language?: string; maxSize?: number; accept?: string; 
         selections = singleSelection(at + text.length);
     };
 
-    return { textarea, uploads, marks, events, committed, paste, type, select: (set: SelectionSet) => { selections = set; } };
+    return {
+        textarea,
+        uploads,
+        marks,
+        events,
+        committed,
+        paste,
+        type,
+        insertPicture: (selection: string, address: string) => pending.insert(selection, address),
+        pictureUploadCompleted: (selection: string, result: { dispatched: boolean; success: boolean; error: string | null }) => pending.completed(selection, result),
+        select: (set: SelectionSet) => { selections = set; }
+    };
 }
 
 /** Lets the upload's promise run on to its event. */
@@ -130,8 +143,8 @@ test("a pasted picture stands under its placeholder while it uploads, raises the
 
     assert.deepEqual(field.events, [{ keys: ["s1", "shot.png"] }]);
 
-    insertPicture("s1", "/pictures/1");
-    pictureUploadCompleted("s1", { dispatched: true, success: true, error: null });
+    field.insertPicture("s1", "/pictures/1");
+    field.pictureUploadCompleted("s1", { dispatched: true, success: true, error: null });
 
     assert.equal(field.textarea.value, "See ![shot](/pictures/1)");
 });
@@ -146,8 +159,8 @@ test("two pictures pasted at once stand a line each, and each lands at its own p
     field.uploads[0].resolve("first");
     await settled();
 
-    insertPicture("second", "/b");
-    insertPicture("first", "/a");
+    field.insertPicture("second", "/b");
+    field.insertPicture("first", "/a");
 
     assert.equal(field.textarea.value, "![image](/a)\n![image](/b)");
 });
@@ -161,7 +174,7 @@ test("the text edited while a picture uploads keeps the placeholder's place", as
 
     field.uploads[0].resolve("s");
     await settled();
-    insertPicture("s", "/a.png");
+    field.insertPicture("s", "/a.png");
 
     assert.equal(field.textarea.value, "Title\n\n![a](/a.png) after");
 });
@@ -182,7 +195,7 @@ test("a failed answer takes the placeholder out and says the controller's words;
     field.paste([png("a.png")]);
     field.uploads[0].resolve("s");
     await settled();
-    pictureUploadCompleted("s", { dispatched: true, success: false, error: "Pictures are full" });
+    field.pictureUploadCompleted("s", { dispatched: true, success: false, error: "Pictures are full" });
 
     assert.equal(field.textarea.value, "");
     assert.deepEqual(field.marks.at(-1), { text: "Pictures are full" });
@@ -203,9 +216,9 @@ test("an answer with no picture takes the placeholder out and its line break wit
     field.uploads[1].resolve("b");
     await settled();
 
-    insertPicture("b", "/b.png");
-    pictureUploadCompleted("b", { dispatched: true, success: true, error: null });
-    pictureUploadCompleted("a", { dispatched: true, success: true, error: null });
+    field.insertPicture("b", "/b.png");
+    field.pictureUploadCompleted("b", { dispatched: true, success: true, error: null });
+    field.pictureUploadCompleted("a", { dispatched: true, success: true, error: null });
 
     assert.equal(field.textarea.value, "![b](/b.png)");
 });
@@ -216,7 +229,7 @@ test("a data address is never written into the text", async () => {
     field.paste([png("a.png")]);
     field.uploads[0].resolve("s");
     await settled();
-    insertPicture("s", " data:image/png;base64,AAAA");
+    field.insertPicture("s", " data:image/png;base64,AAAA");
 
     assert.equal(field.textarea.value, "");
     assert.equal(isDataAddress("DATA:image/png,x"), true);
@@ -230,7 +243,7 @@ test("a placeholder the reader took out is not put back", async () => {
     field.textarea.value = "gone";
     field.uploads[0].resolve("s");
     await settled();
-    insertPicture("s", "/a.png");
+    field.insertPicture("s", "/a.png");
 
     assert.equal(field.textarea.value, "gone");
 });
@@ -243,7 +256,7 @@ test("a field the reader left commits the picture's text itself", async () => {
     await settled();
 
     Object.defineProperty(globalThis, "document", { value: { activeElement: null }, configurable: true });
-    insertPicture("s", "/a.png");
+    field.insertPicture("s", "/a.png");
 
     assert.deepEqual(field.committed, ["![a](/a.png)"]);
 });
@@ -285,7 +298,7 @@ test("a picture whose final markdown exceeds MaxLength removes its placeholder a
     field.uploads[0].resolve("s1");
     await settled();
 
-    insertPicture("s1", "/pictures/very-long-address.png");
+    field.insertPicture("s1", "/pictures/very-long-address.png");
 
     assert.equal(field.textarea.value, "");
     assert.deepEqual(field.marks, [null, { key: CoreWords.fileFailed }]);

@@ -42,7 +42,7 @@ internal sealed class MarkdownView : CodeInputDemoView, IUIViewDefinition
                     .SetLineNumbers(true)
                     .SetStatusBar(true)
                     .SetSearch(true)
-                    .SetShowSearchButton(true)
+                    .SetSearchButtonVisibility()
                     .SetAppearance(UIInputAppearance.Outline)
                 )
                 .BindValue<MarkdownController>(static c => c.Document, mode: UIBindingMode.TwoWay)

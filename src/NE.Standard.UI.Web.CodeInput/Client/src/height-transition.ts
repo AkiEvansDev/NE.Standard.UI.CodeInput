@@ -1,3 +1,5 @@
+import type { Motion } from "ne-standard-ui";
+
 const HeightTransitionProperties = new Set(["block-size", "height", "max-height", "grid-template-rows"]);
 const DetailsTransitionSettleBufferMs = 16;
 
@@ -7,11 +9,11 @@ const DetailsTransitionSettleBufferMs = 16;
  * opening transition (which Blink omits from `getAnimations()`, exposing `blockSize < 2px` and `transitionDuration > 0`
  * on `getComputedStyle(details, "::details-content")` during initial reveal). Returns `null` when no height transition is active.
  */
-export function awaitAncestorHeightTransition(element: Element): Promise<void> | null {
+export function awaitAncestorHeightTransition(element: Element, motion?: Pick<Motion, "prefersReducedMotion">): Promise<void> | null {
     const doc = element.ownerDocument;
     const view = doc?.defaultView ?? (typeof window !== "undefined" ? window : null);
 
-    if (view !== null && typeof view.matchMedia === "function" && view.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (motion !== undefined ? motion.prefersReducedMotion() : (view !== null && typeof view.matchMedia === "function" && view.matchMedia("(prefers-reduced-motion: reduce)").matches))
         return null;
 
     const waits: Promise<unknown>[] = [];

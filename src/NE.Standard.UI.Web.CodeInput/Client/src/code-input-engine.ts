@@ -3,7 +3,9 @@
 
 import type { PluginEngineContext } from "ne-standard-ui";
 import { CodeEditor } from "./code-editor.ts";
-import { CompletionsAttribute, CrLf, DetectedLineEndingAttribute, FormatBarAttribute, LanguageAttribute, LineEndingAttribute, LineNumbersAttribute, MultiCaretAttribute, RootClass, SearchAttribute, ShowSearchButtonAlwaysAttribute, ShowSearchButtonAttribute, StatusBarAttribute, WrapLinesAttribute } from "./code-editor-dom.ts";
+import { CompletionsAttribute, CrLf, DetectedLineEndingAttribute, FormatBarAttribute, ImageUploadEvent, InsertImageEffectKind, LanguageAttribute, LineEndingAttribute, LineNumbersAttribute, MultiCaretAttribute, RootClass, SearchAttribute, ShowSearchButtonAlwaysAttribute, ShowSearchButtonAttribute, StatusBarAttribute, WrapLinesAttribute } from "./code-editor-dom.ts";
+import { PendingPictures } from "./code-editor-pictures.ts";
+import type { PictureUploadDetail } from "./code-editor-pictures.ts";
 import { languages } from "./languages/index.ts";
 
 const RootSelector = `.${RootClass}`;
@@ -36,28 +38,41 @@ export class CodeInputEngine {
     private readonly editors = new WeakMap<HTMLElement, CodeEditor>();
     // Every live editor, for a language registered after its field was drawn; one whose root left the page is disposed.
     private readonly live = new Set<CodeEditor>();
+    private readonly pendingPictures = new PendingPictures();
     private readonly cleanups: (() => void)[] = [];
 
     public constructor(context: PluginEngineContext) {
         this.context = context;
 
+        context.effects?.register({
+            kind: InsertImageEffectKind,
+            handler: effectContext => this.pendingPictures.insert(String(effectContext.effect.selection ?? ""), String(effectContext.effect.address ?? ""))
+        });
+        const stopPictureEvents = context.events?.onCompleted<CustomEvent<PictureUploadDetail>>(ImageUploadEvent, completion => {
+            this.pendingPictures.completed(completion.domEvent.detail?.keys[0] ?? "", completion);
+        });
+
         this.attach(context.root.querySelectorAll<HTMLElement>(RootSelector));
         // The language, and the switches that take away what an open panel, the extra carets, an open list or a bar stand on.
         const attributeFilter = [LanguageAttribute, LineNumbersAttribute, WrapLinesAttribute, SearchAttribute, ShowSearchButtonAttribute, ShowSearchButtonAlwaysAttribute, MultiCaretAttribute, CompletionsAttribute, StatusBarAttribute, FormatBarAttribute];
 
-        const attachObserver = context.observeComponents(context.root, RootSelector, { childList: true, attributeFilter, removed: () => this.prune() }, roots => this.attach(roots));
+        const attachObserver = context.observeComponents(context.root, RootSelector, {
+            childList: true,
+            addedOnly: true,
+            attributeFilter,
+            ownAttributes: true,
+            ignoreInside: true,
+            removed: () => this.prune()
+        }, roots => this.attach(roots));
 
         // Read-only follows the root's own mark, however it moved — the value handler below skips an interaction on this page.
-        const readOnlyObserver = context.observeComponents(context.root, RootSelector, { attributeFilter: ["class"], relevant: mutation => mutation.target instanceof Element && mutation.target.matches(RootSelector) }, roots => {
+        const stopReadOnly = context.states.observeReadOnly(context.root, RootSelector, roots => {
             for (const root of roots)
                 this.editors.get(root)?.readOnlyChanged();
         });
 
         // Disabled, loading or inert — on the field itself or an ancestor holding it — a field takes no edits and closes any open panel, popup bar or list of its own.
-        const inertObserver = context.observeComponents(context.root, RootSelector, {
-            attributeFilter: ["aria-disabled", "aria-busy", "class", "inert"],
-            relevant: mutation => mutation.target instanceof Element && (mutation.target.matches(RootSelector) || this.holdsLive(mutation.target))
-        }, () => {
+        const stopInert = context.states.observeInert(context.root, RootSelector, () => {
             for (const editor of this.live) {
                 if (editor.connected)
                     editor.inertChanged();
@@ -83,7 +98,7 @@ export class CodeInputEngine {
 
         // A server-pushed value lands on the textarea with no event, unlike typing which already came through `input`; the pushed
         // text also carries the line break the textarea forgets.
-        const stopPatch = context.propertyPatchEngine.addValueChangeHandler(change => {
+        const stopPatch = context.properties.onChange(change => {
             if (change.local)
                 return;
 
@@ -106,12 +121,19 @@ export class CodeInputEngine {
                 this.editors.get(root)?.selectionChanged();
         };
 
-        document.addEventListener("selectionchange", onSelectionChange);
+        const stopSelection = context.listen !== undefined
+            ? context.listen(document, "selectionchange", onSelectionChange)
+            : (document.addEventListener("selectionchange", onSelectionChange), () => document.removeEventListener("selectionchange", onSelectionChange));
+
         this.cleanups.push(
             () => attachObserver?.disconnect(),
-            () => readOnlyObserver?.disconnect(),
-            () => inertObserver?.disconnect(),
+            stopReadOnly,
+            stopInert,
             stopLanguages,
+            () => {
+                if (typeof stopPictureEvents === "function")
+                    stopPictureEvents();
+            },
             () => {
                 if (typeof stopStrings === "function")
                     stopStrings();
@@ -120,7 +142,8 @@ export class CodeInputEngine {
                 if (typeof stopPatch === "function")
                     stopPatch();
             },
-            () => document.removeEventListener("selectionchange", onSelectionChange)
+            stopSelection,
+            () => this.pendingPictures.clear()
         );
     }
 
@@ -147,18 +170,6 @@ export class CodeInputEngine {
         }
     }
 
-    private holdsLive(element: Element): boolean {
-        if (typeof element.contains !== "function")
-            return false;
-
-        for (const editor of this.live) {
-            if (element.contains(editor.root))
-                return true;
-        }
-
-        return false;
-    }
-
     private ensureAttached(component: Element): CodeEditor | undefined {
         if (!(component instanceof HTMLElement))
             return undefined;
@@ -180,7 +191,7 @@ export class CodeInputEngine {
             const editor = this.editors.get(root);
 
             if (editor === undefined) {
-                const created = CodeEditor.create(root, this.context);
+                const created = CodeEditor.create(root, this.context, this.pendingPictures);
 
                 if (created !== null) {
                     this.editors.set(root, created);
