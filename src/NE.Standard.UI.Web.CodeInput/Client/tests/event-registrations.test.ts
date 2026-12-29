@@ -6,7 +6,7 @@ import { registerHooks } from "node:module";
 import test from "node:test";
 
 import type { EventRegistration } from "ne-standard-ui";
-import { SaveEvent } from "../src/code-editor-dom.ts";
+import { ImageUploadEvent, SaveEvent } from "../src/code-editor-dom.ts";
 
 // The stylesheet is the bundler's to load; the module's registrations are what is read here.
 registerHooks({
@@ -35,8 +35,9 @@ Object.defineProperty(globalThis, "window", {
 
 await import("../src/code-input.ts");
 
-test("a code field's save is the field's own", () => {
+test("a code field's save and image upload are the field's own", () => {
     assert.equal(registered.get(SaveEvent)?.ownTarget, true, `${SaveEvent} hands itself to a component around the field`);
+    assert.equal(registered.get(ImageUploadEvent)?.ownTarget, true, `${ImageUploadEvent} hands itself to a component around the field`);
 });
 
 test("code-language converter falls back to plain-text when unset or blank", () => {

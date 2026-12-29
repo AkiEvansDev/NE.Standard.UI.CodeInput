@@ -228,6 +228,11 @@ export class CodeEditorPictures {
         if (!this.root.isConnected)
             return;
 
+        if (!this.takes) {
+            this.remove(pending);
+            return;
+        }
+
         this.pendingPictures.track(selection, pending);
 
         const detail: PictureUploadDetail = { keys: [selection, file.name] };
@@ -237,6 +242,11 @@ export class CodeEditorPictures {
 
     /** The picture in its placeholder's place; a placeholder the reader took out meanwhile is not put back. */
     public place(pending: PendingPicture, address: string): void {
+        if (this.textarea.readOnly) {
+            this.remove(pending);
+            return;
+        }
+
         const at = this.textarea.value.indexOf(pending.placeholder);
 
         if (at < 0)
@@ -285,7 +295,7 @@ export class CodeEditorPictures {
 
     /** A field the reader has left commits on its own: its blur was before the answer, and nothing else would send the change. */
     private settle(): void {
-        if (document.activeElement !== this.textarea)
+        if (document.activeElement !== this.textarea && !this.textarea.readOnly && !this.context.states.isInert(this.textarea))
             this.textarea.dispatchEvent(new Event("change", { bubbles: true }));
     }
 }

@@ -24,6 +24,7 @@ api.registerEvent<CustomEvent<{ reason?: string }>>("code-save", {
 });
 // A pasted or dropped picture has gone up: the command's keys are its selection and file name; completion and InsertImageEffect are handled per runtime.
 api.registerEvent<CustomEvent<PictureUploadDetail>>(ImageUploadEvent, {
+    ownTarget: true,
     dynamicParameters: context => [...context.dynamicParameters, ...(context.domEvent.detail?.keys ?? [])]
 });
 // The textarea holds every line break as LF; the value goes out with the ending the status bar shows — chosen, or the one it came with.

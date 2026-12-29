@@ -308,6 +308,7 @@ export class CodeEditor {
         if (!this.surface.isFieldInert)
             return;
 
+        this.carets.collapse();
         this.completions.close();
         this.formatBar.close();
 

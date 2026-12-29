@@ -31,6 +31,7 @@ function setUp(options: { language?: string; maxSize?: number; accept?: string; 
     const events: PictureUploadDetail[] = [];
     const committed: string[] = [];
     let selections: SelectionSet = singleSelection(0);
+    let inert = false;
 
     const textarea = {
         value: "",
@@ -83,7 +84,7 @@ function setUp(options: { language?: string; maxSize?: number; accept?: string; 
         },
         validation: { mark: (_field: Element, _severity: unknown, words?: ValidationWords | null) => { marks.push(words ?? null); } },
         strings: { format: (_key: string, values: Readonly<Record<string, unknown>>) => `Uploading ${String(values.name)}…` },
-        states: { isInert: () => false }
+        states: { isInert: () => inert }
     };
 
     Object.defineProperty(globalThis, "document", { value: { activeElement: textarea }, configurable: true });
@@ -122,7 +123,8 @@ function setUp(options: { language?: string; maxSize?: number; accept?: string; 
         type,
         insertPicture: (selection: string, address: string) => pending.insert(selection, address),
         pictureUploadCompleted: (selection: string, result: { dispatched: boolean; success: boolean; error: string | null }) => pending.completed(selection, result),
-        select: (set: SelectionSet) => { selections = set; }
+        select: (set: SelectionSet) => { selections = set; },
+        setInert: (value: boolean) => { inert = value; }
     };
 }
 
@@ -327,4 +329,33 @@ test("failed multi-picture batches remove only batch-inserted separators without
             assert.equal(triple.textarea.value, "");
         });
     });
+});
+
+test("an upload finishing after the editor turned read-only or inert strips its placeholder without raising image-upload or change", async () => {
+    const field = setUp();
+
+    field.textarea.value = "Before ";
+    field.select(singleSelection(7));
+    assert.equal(field.paste([png("late.png")]), true);
+
+    Object.defineProperty(globalThis, "document", { value: { activeElement: null }, configurable: true });
+    field.textarea.readOnly = true;
+    field.uploads[0].resolve("s-readonly");
+    await settled();
+
+    assert.equal(field.textarea.value, "Before ");
+    assert.deepEqual(field.events, []);
+    assert.deepEqual(field.committed, []);
+
+    field.textarea.readOnly = false;
+    field.select(singleSelection(7));
+    assert.equal(field.paste([png("inert.png")]), true);
+
+    field.setInert(true);
+    field.uploads[1].resolve("s-inert");
+    await settled();
+
+    assert.equal(field.textarea.value, "Before ");
+    assert.deepEqual(field.events, []);
+    assert.deepEqual(field.committed, []);
 });

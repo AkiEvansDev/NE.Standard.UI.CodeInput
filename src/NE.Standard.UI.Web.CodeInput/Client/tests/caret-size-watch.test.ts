@@ -6,6 +6,7 @@ import test from "node:test";
 
 import type { ObserveSize, ShortcutWords } from "ne-standard-ui";
 
+import { CodeEditor } from "../src/code-editor.ts";
 import { CodeEditorCarets } from "../src/code-editor-carets.ts";
 import type { CaretParts } from "../src/code-editor-carets.ts";
 import type { CodeEditorSurface } from "../src/code-editor-surface.ts";
@@ -35,4 +36,28 @@ test("the size watch let go as the root leaves the page is taken up again, once,
     carets.watchSize();
     assert.equal(watching, 1);
     assert.equal(started, 2);
+});
+
+test("CodeEditor.inertChanged collapses extra multi-carets alongside completions, formatBar and findReplace", () => {
+    let collapsed = 0;
+    let completionsClosed = 0;
+    let formatBarClosed = 0;
+    let findClosed = 0;
+
+    const fakeEditor = Object.create(CodeEditor.prototype) as { inertChanged(): void };
+
+    Object.assign(fakeEditor, {
+        surface: { isFieldInert: true },
+        carets: { collapse: () => { collapsed++; } },
+        completions: { close: () => { completionsClosed++; } },
+        formatBar: { close: () => { formatBarClosed++; } },
+        findReplace: { isOpen: true, holdsFocus: false, close: () => { findClosed++; } }
+    });
+
+    fakeEditor.inertChanged();
+
+    assert.equal(collapsed, 1);
+    assert.equal(completionsClosed, 1);
+    assert.equal(formatBarClosed, 1);
+    assert.equal(findClosed, 1);
 });
